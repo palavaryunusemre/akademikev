@@ -1,0 +1,125 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: akademikev
+    base-url: https://api.schkoll.com.tr/ # https://api.schkoll.com.tr/ http://localhost:8082/
+  task:
+    scheduling:
+      pool:
+        size: 5
+      thread-name-prefix: meeting-scheduler-
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  cache:
+    type: redis
+  datasource:
+    url: jdbc:postgresql://localhost:5432/QuestionWorld #docker: jdbc:postgresql://postgres:5432/QuestionWorld localde: jdbc:postgresql://localhost:5432/QuestionWorld
+    username: postgres
+    password: ${DB_PASSWORD}
+  redis:
+    host: localhost
+    port: 6379
+    connect-timeout: 5000
+    timeout: 5000
+    lettuce:
+      shutdown-timeout: 100ms
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
+  security:
+    user:
+      name: admin
+      password: ${USER_PASSWORD}
+    jwt:
+      secret-key: ${JWT_SECRET_KEY}
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: REDACTED_GOOGLE_CLIENT_ID
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - email
+              - profile
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  mail:
+    host: smtp.hostinger.com
+    port: 587
+    username: info@akademikev.com
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: false
+          starttls:
+            enable: true
+        from: info@akademikev.com
+logging:
+  level:
+    org.springframework.data.redis: ERROR
+    io.lettuce.core: ERROR
+
+bbb:
+  server:
+    url: https://manager.bigbluemeeting.com/bigbluebutton/
+    secret: ${BBB_SECRET_KEY}
+  logo: https://png.pngtree.com/element_pic/00/16/09/2057e0eecf792fb.jpg
+  maxParticipants: 50
+  duration: 60
+  callback:
+    secret: ${BBB_CALLBACK_SECRET}
+
+app:
+  oauth2:
+    google:
+      client-id:
+        ios: REDACTED_GOOGLE_CLIENT_ID_IOS
+        android: REDACTED_GOOGLE_CLIENT_ID_ANDROID
+  upload:
+    dir: /var/app/images # /var/app/images D:/upload-dir
+  image:
+    url-prefix: images # /var/app/images
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    schemes:
+      - https
+      - http
+  api-docs:
+    path: /v3/api-docs
+  packages-to-scan: com.eva.akademikev
+
+paytr:
+  merchant-id: ${MERCHANT_ID}
+  merchant-key: ${MERCHANT_KEY}
+  merchant-salt: ${MERCHANT_SALT}
+  success-url: https://akademikev.com/dashboard/basket?payment_status=success&merchant_oid=
+  fail-url: https://akademikev.com/dashboard/basket?payment_status=fail&merchant_oid=
+  card: card
+  no-installment: 0
+  max-installment: 1
+  currency: TL
+  debug-mode: 1
+  lang: tr
+  test-mode: 0
+  token-url: https://www.paytr.com/odeme/api/get-token
+
+frontend:
+  base:
+    url: https://akademikev.com/ #  http://localhost:3000/  https://akademikev.com/
+
+

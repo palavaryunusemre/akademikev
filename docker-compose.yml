@@ -1,0 +1,113 @@
+version: '3.8'
+services:
+  frontend:
+    image: yunusemrepalavar/akademikev:v1.0.2
+    ports:
+      - "8084:8084"
+    environment:
+      - REACT_APP_API_URL=https://api.schkoll.com.tr
+      - TZ=Europe/Istanbul
+    depends_on:
+      - app
+    networks:
+      - app-network
+      - npm_network
+
+  app:
+    image: yunusemrepalavar/questionworld:v1.4.8
+    ports:
+      - "8082:8082"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      - SERVER_PORT=8082
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/QuestionWorld
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=REDACTED_DB_PASSWORD
+      - SPRING_JPA_HIBERNATE_DDL-AUTO=update
+      - SPRING_JPA_SHOW-SQL=false
+      - JWT_SECRET_KEY=REDACTED_JWT_SECRET
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_REDIS_CONNECT-TIMEOUT=5000
+      - SPRING_REDIS_TIMEOUT=5000
+      - SPRING_REDIS_LETTUCE_SHUTDOWN-TIMEOUT=100ms
+      - SPRING_REDIS_LETTUCE_POOL_MAX-ACTIVE=8
+      - SPRING_REDIS_LETTUCE_POOL_MAX-IDLE=8
+      - SPRING_REDIS_LETTUCE_POOL_MIN-IDLE=0
+      - SPRING_REDIS_LETTUCE_POOL_MAX-WAIT=-1ms
+      - SPRING_SECURITY_USER_NAME=admin
+      - SPRING_SECURITY_USER_PASSWORD=REDACTED_ADMIN_PASSWORD
+      - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-ID=REDACTED_GOOGLE_CLIENT_ID
+      - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-SECRET=REDACTED_GOOGLE_CLIENT_SECRET
+      - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_REDIRECT-URI=http://localhost:8082/oauth2/callback/google
+      - SPRING_MAIL_HOST=smtp.hostinger.com
+      - SPRING_MAIL_PORT=587
+      - SPRING_MAIL_USERNAME=info@akademikev.com
+      - SPRING_MAIL_PASSWORD=REDACTED_MAIL_PASSWORD
+      - SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true
+      - SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true
+      - BBB_SERVER_URL=https://manager.bigbluemeeting.com/bigbluebutton/
+      - BBB_SERVER_SECRET=REDACTED_BBB_SECRET
+      - BBB_LOGO=https://png.pngtree.com/element_pic/00/16/09/2057e0eecf792fb.jpg
+      - BBB_MAXPARTICIPANTS=50
+      - BBB_DURATION=60
+      - BBB_CALLBACK_SECRET=REDACTED_BBB_CALLBACK_SECRET
+      - MERCHANT_ID=538755
+      - MERCHANT_KEY=REDACTED_MERCHANT_KEY
+      - MERCHANT_SALT=REDACTED_MERCHANT_SALT
+      - LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_DATA_REDIS=DEBUG
+      - LOGGING_LEVEL_IO_LETTUCE_CORE=DEBUG
+      - TZ=Europe/Istanbul
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - app-network
+      - npm_network
+
+  postgres:
+    image: postgres:latest
+    environment:
+      - POSTGRES_DB=QuestionWorld
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=REDACTED_DB_PASSWORD
+      - TZ=Europe/Istanbul
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backup:/backup
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5sx`
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  redis:
+    image: redis:latest
+    command: redis-server --replica-read-only no
+    environment:
+      - TZ=Europe/Istanbul
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+  npm_network:
+    external: true
+
+volumes:
+  postgres_data:
+  redis_data:

@@ -1,0 +1,41 @@
+package com.eva.akademikev.entities.concretes;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.util.Date;
+import java.util.Set;
+
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+@Data
+@Entity
+@Table(name = "payment_classes")
+public class PaymentClasses {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @ManyToOne()
+    @JoinColumn(name = "payments", nullable = false)
+    private Payment payments;
+    @ManyToOne()
+    @JoinColumn(name = "classes")
+    private Classes classes;
+    @ManyToOne()
+    @JoinColumn(name = "mockExam")
+    private MockExam mockExam;
+    private String notes;
+    @CreationTimestamp
+    @Column(updatable = false, name="created_at")
+    private Date createdAt;
+    @CreationTimestamp
+    @Column(name = "updated_at")
+    private Date updatedAt;
+    @OneToMany(mappedBy = "paymentClasses")
+    private Set<StudentCoupon> studentCoupons;
+}

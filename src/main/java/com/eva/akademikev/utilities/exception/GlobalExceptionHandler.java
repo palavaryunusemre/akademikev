@@ -1,0 +1,60 @@
+package com.eva.akademikev.utilities.exception;
+
+import com.eva.akademikev.utilities.result.Result;
+import com.nimbusds.jose.JOSEException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import java.io.IOException;
+import java.text.ParseException;
+import java.util.stream.Collectors;
+
+@ControllerAdvice
+public class GlobalExceptionHandler {
+
+    Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Result> handleValidationExceptions(MethodArgumentNotValidException ex) {
+        var errors = ex.getBindingResult().getAllErrors().stream()
+                .map(error -> error.getDefaultMessage())
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(new Result(false,5000,errors));
+    }
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<?> handleGlobalException(Exception ex) {
+        ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
+        String requestUri = attributes.getRequest().getRequestURI();
+        String requestMethod = attributes.getRequest().getMethod();
+
+        logger.error("handleGlobalException: " + ex.getMessage());
+        logger.error("Error occurred while processing request: " + requestMethod + " " + requestUri);
+        logger.error("handleGlobalException: "+ex.getMessage());
+        return new ResponseEntity<>("Bir hata oluştu. Lütfen daha sonra tekrar deneyin. "+ex, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(JOSEException.class)
+    public ResponseEntity<?> handleJOSEException(JOSEException ex) {
+        logger.error("handleJOSEException: "+ex.getMessage());
+            return new ResponseEntity<>("Kimlik doğrulama hatası: Yetkilendirme başarısız.", HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(IOException.class)
+    public ResponseEntity<?> handleIOException(IOException ex) {
+        logger.error("handleIOException: "+ex.getMessage());
+        return new ResponseEntity<>("Giriş/Çıkış hatası: Sistem bir sorun yaşadı.", HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @ExceptionHandler(ParseException.class)
+    public ResponseEntity<?> handleParseException(ParseException ex) {
+        logger.error("handleParseException: "+ex.getMessage());
+        return new ResponseEntity<>("Veri işleme hatası: Geçersiz veri formatı.", HttpStatus.BAD_REQUEST);
+    }
+}

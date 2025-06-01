@@ -1,0 +1,468 @@
+package com.eva.akademikev.business.concretes;
+
+import com.eva.akademikev.business.abstracts.PaymentService;
+import com.eva.akademikev.business.abstracts.StudentService;
+import com.eva.akademikev.dataAccess.abstracts.*;
+import com.eva.akademikev.entities.concretes.*;
+import com.eva.akademikev.enums.ClassType;
+import com.eva.akademikev.services.concretes.ActivateSubscriptionService;
+import com.eva.akademikev.services.concretes.CurrentUserService;
+import com.eva.akademikev.services.concretes.JwtService;
+import com.eva.akademikev.types.dtos.input.ProductInput;
+import com.eva.akademikev.types.dtos.input.StudentQuestionsInput;
+import com.eva.akademikev.types.dtos.output.CorrectQuestionOutput;
+import com.eva.akademikev.types.dtos.output.GetAllStudents;
+import com.eva.akademikev.types.dtos.output.StudentSubscriptions;
+import com.eva.akademikev.types.request.*;
+import com.eva.akademikev.types.response.RecommendExamIdResponse;
+import com.eva.akademikev.types.dtos.output.StudentIncompleteTestsOutput;
+import com.eva.akademikev.enums.CorrectOption;
+import com.eva.akademikev.types.response.StudentGeneralScoresResponse;
+import com.eva.akademikev.types.response.StudentInformationResponse;
+import com.eva.akademikev.types.response.UserResponseDto;
+import com.eva.akademikev.utilities.components.Mask;
+import com.eva.akademikev.utilities.result.DataResult;
+import com.eva.akademikev.utilities.result.Result;
+import jakarta.persistence.EntityManager;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import static com.eva.akademikev.config.CacheConstants.*;
+
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class StudentManager implements StudentService {
+    private final UserDao userDao;
+    private final StudentTeacherDao studentTeacherDao;
+    private final TestDao testDao;
+    private final StudentTestDao studentTestDao;
+    private final QuestionDao questionDao;
+    private final StudentQuestionDao studentQuestionDao;
+    private final Mask mask;
+    private final CurrentUserService currentUserService;
+    private final JwtService jwtService;
+    private final EntityManager entityManager;
+    private final ActivateSubscriptionService activateSubscriptionService;
+    private final PaymentService paymentService;
+    private final ClassesDao classesDao;
+    private final SubscriptionTypeDao subscriptionTypeDao;
+    private final TeacherClassTimeDao teacherClassTimeDao;
+    private final ShoppingCartDao shoppingCartDao;
+    private final MockExamDao mockExamDao;
+    private final StudentMockExamDao studentMockExamDao;
+    private final TeacherLessonDao teacherLessonDao;
+    private final StudentTestScoresDao studentTestScoresDao;
+    private final StudentGeneralScoreDao studentGeneralScoreDao;
+
+    @Override
+    public DataResult<?> getRecommendExamId(GetUserRequest getUserRequest) {
+        RecommendExamIdResponse recommendExamIdResponse = new RecommendExamIdResponse();
+        recommendExamIdResponse.setId(userDao.getRecommendExamId(getUserRequest.getId()).getRecommendedExamId());
+        return new DataResult<>(recommendExamIdResponse, true, 200);
+    }
+    @Transactional
+    @Override
+    public Result<?> updateRecommentExamId(UpdateRecommenExamIdRequest updateRecommenExamIdRequest) {
+        userDao.updateRecommentExamId(updateRecommenExamIdRequest.getId(), updateRecommenExamIdRequest.getRecommendedExamId());
+        return new Result<>(true, 200);
+    }
+    @Transactional
+    @Override
+    public Result<?> subcription(StudentSubcriptionRequest request) {
+        List<ProductInput> productInputs = request.getProductInputs();
+        HashSet<ProductInput> hashControl = new HashSet<>(request.getProductInputs());
+        if (hashControl.size() != request.getProductInputs().size())
+            return new Result<>(false, 5005, "Bir ürünü yalnızca bir kez satın alabilirsiniz.");
+        double totalAmount = 0;
+        for (ProductInput productInput : request.getProductInputs()) {
+            if(productInput.getClasses() != null){
+                Result<Double> result = subscriptionClasses(request.getStudentId(), productInput);
+                if (!result.isSuccess()) {
+                    return result;
+                }
+                totalAmount += result.getAmount();
+            } else if(productInput.getMockExam() != null){
+                Result<Double> result = subscriptionMockExam(request.getStudentId(), productInput);
+                if (!result.isSuccess()) {
+                    return result;
+                }
+                totalAmount += result.getAmount();
+            } else {
+                return new Result<>(false,5005,"Geçersiz ürün.");
+            }
+        }
+        try {
+            if (totalAmount == 0) {
+                for (ProductInput productInput : request.getProductInputs()) {
+                    activateSubscriptionService.activateSubscription(request.getStudentId(), productInput);
+                }
+                return new Result<>(true, 200);
+            }
+            return paymentService.generatePaymentToken(request, productInputs, totalAmount);
+        } catch (Exception e) {
+            log.error("Payment error: " + e.getMessage());
+            return new Result<>(false, 5005, e.getMessage());
+        }
+    }
+    @Override
+    public DataResult<?> getTest(GetUserRequest request) {
+        List<Integer> tests = studentTestDao.getStudentTest(request.getId());
+        if (tests == null || tests.isEmpty()) {
+            return new DataResult<>(null, false, 5005);
+        }
+        return new DataResult<>(tests, true, 200);
+    }
+    @Transactional
+    @Override
+    public Result<?> completeTheTest(StudentTestRequest studentTestRequest) {
+        StudentTest studentTest = studentTestDao.findByStudentAndTest(
+                studentTestRequest.getStudentId(),
+                studentTestRequest.getTestId());
+
+        if (studentTest == null) {
+            studentTest = new StudentTest();
+            studentTest.setTest(testDao.getById(studentTestRequest.getTestId()));
+            studentTest.setUserStudent(userDao.getUserById(studentTestRequest.getStudentId()));
+            studentTest = studentTestDao.save(studentTest);
+        }
+        for (StudentQuestionsInput answer : studentTestRequest.getAnswers()) {
+            StudentQuestion existingQuestion = studentQuestionDao.findByStudentAndQuestion(
+                    studentTestRequest.getStudentId(),
+                    answer.getQuestionId());
+            if (existingQuestion != null) {
+                studentQuestionDao.deleteById(existingQuestion.getId());
+            }
+            StudentQuestion studentQuestion = new StudentQuestion();
+            studentQuestion.setQuestion(questionDao.getById(answer.getQuestionId()));
+            studentQuestion.setAnswer(CorrectOption.valueOf(answer.getAnswer().toUpperCase()));
+            studentQuestion.setStudentTest(studentTest);
+            studentQuestionDao.save(studentQuestion);
+        }
+        StudentTestScores(studentTestRequest);
+        return new Result<>(true, 200);
+    }
+    @Override
+    public DataResult<?> testScores(GetUserRequest getUserRequest) {
+        List<Map<String, Object>> testSummaries = studentTestDao.findTestSummary(getUserRequest.getId());
+        List<StudentIncompleteTestsOutput> responses = new ArrayList<>();
+
+        for (Map<String, Object> summary : testSummaries) {
+            int testId = ((Number) summary.get("testId")).intValue();
+            List<Map<String, Object>> questionDetails =
+                    studentTestDao.findTestQuestionDetails(getUserRequest.getId(), testId);
+            Map<Integer, CorrectQuestionOutput> uniqueAnswers = new HashMap<>();
+
+            for (Map<String, Object> detail : questionDetails) {
+                int questionId = ((Number) detail.get("questionId")).intValue();
+                int questionIndex = ((Number) detail.get("questionIndex")).intValue();
+                CorrectOption correctOption = (CorrectOption) detail.get("correctOption");
+                CorrectOption studentAnswer = (CorrectOption) detail.get("studentAnswer");
+                if (!uniqueAnswers.containsKey(questionId) ||
+                        (uniqueAnswers.get(questionId).getStudentAnswer() == null && studentAnswer != null)) {
+                    uniqueAnswers.put(questionId,
+                            new CorrectQuestionOutput(questionId, questionIndex, correctOption, studentAnswer));
+                }
+            }
+
+            long totalQuestions = ((Number) summary.get("totalQuestions")).longValue();
+            long answeredQuestions = ((Number) summary.get("answeredQuestions")).longValue();
+            double completion = totalQuestions > 0 ? (answeredQuestions * 100.0) / totalQuestions : 0;
+
+            responses.add(new StudentIncompleteTestsOutput(
+                    testId,
+                    (String) summary.get("title"),
+                    (String) summary.get("description"),
+                    (String) summary.get("subject"),
+                    (String) summary.get("nickName"),
+                    (UUID) summary.get("teacherId"),
+                    ((Number) summary.get("subjectId")).intValue(),
+                    completion,
+                    new ArrayList<>(uniqueAnswers.values())
+            ));
+        }
+
+        return new DataResult<>(responses, true, 200);
+    }
+    @Override
+    @Cacheable(value = STUDENTS)
+    public DataResult<?> getStudents() {
+        List<User> students = userDao.getStudents();
+        if (students.isEmpty())
+            return new DataResult<>(null, true, 200);
+        List<GetAllStudents> responses = students.stream().map(
+                student -> GetAllStudents.builder()
+                        .id(student.getId())
+                        .firstName(student.getFirstName())
+                        .lastName(student.getLastName())
+                        .email(student.getEmail())
+                        .pictureUrl(student.getPictureUrl())
+                        .createdDate(student.getCreatedAt())
+                        .build()
+        ).collect(Collectors.toList());
+        return new DataResult<>(responses, true, 200);
+    }
+    @Override
+    public DataResult<List<Map<String, Object>>> getSubscriptionTests(GetUserRequest request) {
+        List<Map<String, Object>> rawData = studentTeacherDao.getTeacherTestsByStudentId(request.getId());
+
+        // Group by teacherId
+        Map<UUID, Map<String, Object>> teacherMap = new HashMap<>();
+
+        for (Map<String, Object> row : rawData) {
+            UUID teacherId = (UUID) row.get("teacherId");
+
+            teacherMap.computeIfAbsent(teacherId, k -> {
+                Map<String, Object> teacherData = new HashMap<>();
+                teacherData.put("teacherId", teacherId);
+                teacherData.put("nickName", row.get("nickName"));
+                teacherData.put("exams", new HashSet<>());
+                teacherData.put("tests", new ArrayList<Map<String, Object>>());
+                teacherData.put("testCount", 0);
+                return teacherData;
+            });
+
+            Map<String, Object> teacherData = teacherMap.get(teacherId);
+
+            // Add exam name
+            ((Set<String>) teacherData.get("exams")).add((String) row.get("examName"));
+
+            if (row.get("testId") != null && !(Boolean) row.get("draft")) {
+                // Add test data
+                Map<String, Object> testData = new HashMap<>();
+                testData.put("id", row.get("testId"));
+                testData.put("title", row.get("title"));
+                testData.put("draft", row.get("draft"));
+                testData.put("questionCount", row.get("questionCount"));
+                testData.put("subject", row.get("subject"));
+
+                List<Map<String, Object>> tests = (List<Map<String, Object>>) teacherData.get("tests");
+                if (tests.stream().noneMatch(t -> t.get("id").equals(testData.get("id")))) {
+                    tests.add(testData);
+                    teacherData.put("testCount", ((Integer) teacherData.get("testCount")) + 1);
+                }
+            }
+        }
+        return new DataResult<>(teacherMap.values().stream()
+                .map(teacherData -> {
+                    Map<String, Object> response = new HashMap<>();
+                    response.put("teacherId", teacherData.get("teacherId"));
+                    response.put("testCount", teacherData.get("testCount"));
+                    response.put("nickName", teacherData.get("nickName"));
+                    response.put("exams", new ArrayList<>((Set<String>) teacherData.get("exams")));
+                    response.put("tests", teacherData.get("tests"));
+                    return response;
+                })
+                .collect(Collectors.toList()), true, 200);
+    }
+    @Override
+    public DataResult<List<StudentSubscriptions>> getAllSubscriptions(GetUserRequest request) {
+        List<StudentTeacher> data = studentTeacherDao.findAllByUserStudentIdAndSubscriptionStatus(request.getId(),true);
+
+        List<StudentSubscriptions> response = data.stream().map(
+                subscription -> {
+                    LocalDateTime now = LocalDateTime.now();
+                    LocalDateTime earlier = now.isBefore(subscription.getSubscription().getEndDate()) ? now : subscription.getSubscription().getEndDate();
+                    LocalDateTime later = now.isBefore(subscription.getSubscription().getEndDate()) ? subscription.getSubscription().getEndDate() : now;
+                    long days = ChronoUnit.DAYS.between(earlier, later);
+                    long hours = ChronoUnit.HOURS.between(earlier.plusDays(days), later);
+                    long minutes = ChronoUnit.MINUTES.between(earlier.plusDays(days).plusHours(hours), later);
+                    String durationDay = (days == 0 ? "" : days + " gün ") +
+                            (hours == 0 ? "" : hours + " saat ") +
+                            (minutes == 0 && (days > 0 || hours > 0) ? "" : minutes + " dakika");
+
+                    return new StudentSubscriptions(
+                            subscription.getId(),
+                            subscription.getUserTeacher().getId(),
+                            subscription.getUserTeacher().getNickName(),
+                            subscription.getSubscription().getSubscriptionType().getName(),
+                            subscription.getSubscription().getSubscriptionType().getDescription(),
+                            durationDay,
+                            subscription.getUserTeacher().getPictureUrl(),
+                            subscription.getSubscription().getStartDate(),
+                            subscription.getSubscription().getEndDate(),
+                            subscription.getSubscription().getClasses().getClassName(),
+                            subscription.getSubscription().getClasses().getSubExam().getName(),
+                            teacherLessonDao.findFirstByUserTeacherId(subscription.getUserTeacher().getId()).get().getLessonExam().getLesson().getName()
+                            );
+                }).collect(Collectors.toList());
+
+        return new DataResult<>(response, true, 200);
+    }
+    public String getClientIp(HttpServletRequest request) {
+        String ipAddress = request.getHeader("X-Forwarded-For");
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getHeader("Proxy-Client-IP");
+        }
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getHeader("WL-Proxy-Client-IP");
+        }
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getHeader("HTTP_CLIENT_IP");
+        }
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getHeader("HTTP_X_FORWARDED_FOR");
+        }
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getRemoteAddr();
+        }
+        // Birden fazla IP adresi varsa ilkini al
+        if (ipAddress != null && ipAddress.contains(",")) {
+            ipAddress = ipAddress.split(",")[0].trim();
+        }
+        return ipAddress;
+    }
+    @CacheEvict(value = STUDENTS, allEntries = true)
+    @Transactional
+    @Override
+    public Result<String> updateInformation(UpdateStudentInformationRequest request) {
+        if (userDao.controlEmail(request.getId(), request.getEmail()) != null) {
+            return new Result<>(false, 5005, "Bu email adresi başka bir kullanıcıya ait.");
+        }
+        if (userDao.updateStudent(request.getId(),
+                request.getFirstName().trim(),
+                request.getLastName().toUpperCase().trim(),
+                request.getEmail().trim(),
+                request.getAddress().trim()
+        ) == 0)
+            return new Result<>(false, 5005, "Güncelleme esnasında bir sorun oluştu.");
+        entityManager.flush();
+        entityManager.clear();
+
+        User updatedUser = userDao.findById(request.getId())
+                .orElseThrow(() -> new RuntimeException("Kullanıcı bulunamadı"));
+        UserResponseDto userResponseDto = UserResponseDto.builder()
+                .nickName(updatedUser.getNickName())
+                .email(updatedUser.getEmail())
+                .firstName(updatedUser.getFirstName())
+                .lastName(updatedUser.getLastName())
+                .id(updatedUser.getId())
+                .role(updatedUser.getRole().toString())
+                .build();
+        String newToken = jwtService.generateToken(userResponseDto);
+        return new Result<>(true, 200, newToken);
+    }
+    @Override
+    public DataResult<StudentInformationResponse> getInformation(GetUserRequest request) {
+        StudentInformationResponse response = userDao.studentInformation(request.getId());
+        return new DataResult<>(new StudentInformationResponse(
+                response.firstName(),
+                response.lastName(),
+                response.email(),
+                mask.maskPhone(response.phoneNumber()),
+                response.address()
+        ), true, 200);
+    }
+    @Override
+    @Transactional
+    public Result<String> updatePhoneNumber(UpdatePhoneNumberRequest request) {
+        userDao.updatePhone(currentUserService.getCurrentUserId(), request.getPhoneNumber().trim());
+        return new Result<>(true, 200);
+    }
+    @Override
+    public DataResult<StudentGeneralScoresResponse> generalScore() {
+        if(currentUserService.getCurrentUserId() == null)
+            return new DataResult<>(false,5005,"Geçersiz kullanıcı!");
+
+        Optional<StudentGeneralScores> studentGeneralScore = studentGeneralScoreDao.findByUsersId(currentUserService.getCurrentUserId());
+        if(studentGeneralScore.isEmpty())
+            return new DataResult<>(null,true,200);
+        StudentGeneralScoresResponse response = StudentGeneralScoresResponse.builder()
+                .overallSuccessRate(studentGeneralScore.get().getOverallSuccessRate())
+                .generalRank(studentGeneralScoreDao.findStudentRankingByUserId(currentUserService.getCurrentUserId()).get())
+                .usersCount((long) studentGeneralScoreDao.findAll().size())
+                .testCount(studentGeneralScore.get().getTestCount())
+                .mockExamCount(studentGeneralScore.get().getMockExamCount())
+                .questionCount(studentGeneralScore.get().getQuestionCount())
+                .correctAnswer(studentGeneralScore.get().getCorrectAnswer())
+                .wrongAnswer(studentGeneralScore.get().getWrongAnswer())
+                .blankAnswer(studentGeneralScore.get().getBlankAnswer())
+                .build();
+        return new DataResult<>(response,true,200);
+    }
+    private Result<Double> subscriptionClasses(UUID studentId, ProductInput productInput) {
+        Optional<Classes> classes = classesDao.findById(productInput.getClasses());
+        if(classes.isEmpty())
+            return new Result<>(false, 5005, "Geçersiz sınıf.");
+
+        SubscriptionType subscriptionType = subscriptionTypeDao.findByClassType(classes.get().getClassType()).get();
+        if (!classes.get().isNewSubscriptions())
+            return new Result<>(false, 5005, String.format("%s sınıfına yeni kayıt alınmamaktadır.", classes.get().getClassName()));
+
+        StudentTeacher existingSubscription = studentTeacherDao.control(studentId, classes.get().getUser().getId(), classes.get().getId());
+        if (existingSubscription != null && existingSubscription.getSubscription().isStatus())
+            return new Result<>(false, 5005, "Bu sınıfa ait aktif aboneliğiniz bulunmaktadır");
+
+        if (ClassType.INDIVIDUAL.equals(classes.get().getClassType())) {
+            if (productInput.getNotes().isEmpty() || productInput.getNotes().isBlank())
+                return new Result<>(false, 5005, "Bireysel sınıflara başvuru yaparken öğretmene eğitim içeriği için not bırakmalısınız.");
+        } else if (ClassType.GROUP.equals(classes.get().getClassType())) {
+            productInput.setNotes("");
+        }
+
+        double price = subscriptionType.getPrice() * teacherClassTimeDao.findAllByClassesId(classes.get().getId()).size();
+        Optional<ShoppingCart> shoppingCart = shoppingCartDao.findByUsersIdAndClassesId(studentId, productInput.getClasses());
+
+        if (subscriptionType.getDiscounts() != null && shoppingCart.get().getCoupons() == null) {
+            price = price - (price * subscriptionType.getDiscounts().getProportion() / 100);
+        } else if (shoppingCart.get().getCoupons() != null) {
+            price = 0;
+        }
+        return new Result<>(true, 200, "Başarılı", price);
+    }
+    private Result<Double> subscriptionMockExam(UUID studentId, ProductInput productInput) {
+        Optional<MockExam> mockExam = mockExamDao.findById(productInput.getMockExam());
+        if(mockExam.isEmpty())
+            return new Result<>(false, 5005, "Geçersiz deneme sınavı.");
+
+        if (!mockExam.get().isNewSubscription())
+            return new Result<>(false, 5005, String.format("%s deneme sınavına yeni kayıt alınmamaktadır.", mockExam.get().getName()));
+
+        Optional<StudentMockExam> studentMockExam = studentMockExamDao.findByUsersIdAndMockExamId(studentId,mockExam.get().getId());
+        if (studentMockExam.isPresent())
+            return new Result<>(false, 5005, "Bu deneme sınavına aktif aboneliğiniz bulunmaktadır");
+
+        double price = mockExam.get().getPrice();
+
+        return new Result<>(true, 200, "Başarılı", price);
+    }
+    private void StudentTestScores(StudentTestRequest request){
+        int correctCount=0;
+        int inCorrectCount=0;
+        int blankCorrectCount=0;
+        List<Question> questions = questionDao.findAllByTestId(request.getTestId());
+        Map<Integer, String> studentAnswers = request.getAnswers().stream()
+                .collect(Collectors.toMap(
+                        StudentQuestionsInput::getQuestionId,
+                        StudentQuestionsInput::getAnswer
+                ));
+
+        for(Question question : questions){
+            String answer = studentAnswers.get(question.getId());
+            if(answer.isEmpty() || answer.isBlank())
+                blankCorrectCount+=1;
+            else if(question.getCorrectOption().toString().equals(answer))
+                correctCount+=1;
+            else
+                inCorrectCount+=1;
+        }
+        StudentTestScores studentTestScores = StudentTestScores.builder()
+                .studentTest(studentTestDao.findByTestId(request.getTestId()).get())
+                .correctCount((long)correctCount)
+                .inCorrectCount((long)inCorrectCount)
+                .blankCorrectCount((long)blankCorrectCount)
+                .build();
+        studentTestScoresDao.save(studentTestScores);
+
+    }
+}
