@@ -511,7 +511,6 @@ public class TestManager implements TestService {
 
         UUID userId = currentUserService.getCurrentUserId();
 
-        // Aktif abonelikleri olan öğretmenleri getir
         List<StudentTeacher> studentTeachers = studentTeacherDao.findLatestActiveSubscriptionsPerTeacher(userId);
 
         List<StudentGetAllTestResponse> testResponses = new ArrayList<>();
@@ -520,17 +519,14 @@ public class TestManager implements TestService {
             UUID teacherId = studentTeacher.getUserTeacher().getId();
             String nickName = studentTeacher.getUserTeacher().getNickName();
 
-            // Sadece test sayısını al (daha hızlı)
             long testCount = testDao.countTestsByTeacherIdAndDraft(teacherId);
 
-            // Ders adını daha verimli bir şekilde al
             String lessonName = "";
             List<TeacherLesson> teacherLessons = teacherLessonDao.findAllByUserTeacherId(teacherId);
             if (!teacherLessons.isEmpty()) {
                 lessonName = teacherLessons.get(0).getLessonExam().getLesson().getName();
             }
 
-            // Yanıt objesi oluştur
             StudentGetAllTestResponse response = StudentGetAllTestResponse.builder()
                     .teacherId(teacherId)
                     .nickName(nickName)
