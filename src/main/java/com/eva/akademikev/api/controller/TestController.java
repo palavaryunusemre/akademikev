@@ -6,6 +6,7 @@ import com.eva.akademikev.types.dtos.output.MockExamOutput;
 import com.eva.akademikev.types.dtos.output.MockExamQuestionOutput;
 import com.eva.akademikev.types.dtos.output.StudentMockExamAnswerOutput;
 import com.eva.akademikev.types.request.*;
+import com.eva.akademikev.types.response.StudentGetAllTestResponse;
 import com.eva.akademikev.types.response.StudentPerformanceResponse;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
@@ -83,5 +84,9 @@ public class TestController {
     @GetMapping(STUDENT_MOCK_EXAM_PERFORMANCE)
     public ResponseEntity<DataResult<StudentPerformanceResponse>> studentMockExamPerformance(@RequestParam UUID id){
         return ResponseEntity.ok(testService.studentMockExamPerformance(id));
+    }
+    @GetMapping(STUDENT_GET_ALL_TESTS)
+    public ResponseEntity<DataResult<List<StudentGetAllTestResponse>>> studentGetAllTest(){
+        return ResponseEntity.ok(testService.studentGetAllTest());
     }
 }

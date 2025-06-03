@@ -43,6 +43,7 @@ public class TestManager implements TestService {
     private final SubExamDao subExamDao;
     private final StudentMockExamScoresDao studentMockExamScoresDao;
     private final StudentGeneralScoreDao studentGeneralScoreDao;
+    private final TeacherLessonDao teacherLessonDao;
     @Transactional
     @Override
     @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
@@ -199,6 +200,10 @@ public class TestManager implements TestService {
             return new Result<>(false, 5005, "Geçersiz test");
         if (!test.get().isDraft())
             return new Result<>(false, 5005, "Bu test yayınlanmış.");
+        if(!studentTestDao.findAllByTestId(id).isEmpty()){
+            return new Result<>(false,5005,"Bu testi silemezsiniz. Bu teste abone öğrenciler var!");
+        }
+        questionDao.deleteAllByTestId(id);
         testDao.delete(test.get());
         return new Result<>(true, 200);
     }
@@ -498,6 +503,47 @@ public class TestManager implements TestService {
 
         return new DataResult<>(response, true, 200);
     }
+
+    @Override
+    public DataResult<List<StudentGetAllTestResponse>> studentGetAllTest() {
+        if(currentUserService.getCurrentUserId() == null || userDao.findById(currentUserService.getCurrentUserId()).isEmpty())
+            return new DataResult<>(false, 5005, "Geçersiz kullanıcı bilgisi.");
+
+        UUID userId = currentUserService.getCurrentUserId();
+
+        // Aktif abonelikleri olan öğretmenleri getir
+        List<StudentTeacher> studentTeachers = studentTeacherDao.findLatestActiveSubscriptionsPerTeacher(userId);
+
+        List<StudentGetAllTestResponse> testResponses = new ArrayList<>();
+
+        for (StudentTeacher studentTeacher : studentTeachers) {
+            UUID teacherId = studentTeacher.getUserTeacher().getId();
+            String nickName = studentTeacher.getUserTeacher().getNickName();
+
+            // Sadece test sayısını al (daha hızlı)
+            long testCount = testDao.countTestsByTeacherIdAndDraft(teacherId);
+
+            // Ders adını daha verimli bir şekilde al
+            String lessonName = "";
+            List<TeacherLesson> teacherLessons = teacherLessonDao.findAllByUserTeacherId(teacherId);
+            if (!teacherLessons.isEmpty()) {
+                lessonName = teacherLessons.get(0).getLessonExam().getLesson().getName();
+            }
+
+            // Yanıt objesi oluştur
+            StudentGetAllTestResponse response = StudentGetAllTestResponse.builder()
+                    .teacherId(teacherId)
+                    .nickName(nickName)
+                    .lessonName(lessonName)
+                    .testCount(testCount)
+                    .build();
+
+            testResponses.add(response);
+        }
+
+        return new DataResult<>(testResponses, true, 200);
+    }
+
     //
     // PRIVATE
     //

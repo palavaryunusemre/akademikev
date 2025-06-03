@@ -54,4 +54,6 @@ public interface StudentTestDao extends JpaRepository<StudentTest, Integer> {
     Optional<StudentTest> findByTestId(int id);
     @Modifying
     void deleteAllByTestId(int id);
+
+    List<StudentTest> findAllByTestId(int id);
 }

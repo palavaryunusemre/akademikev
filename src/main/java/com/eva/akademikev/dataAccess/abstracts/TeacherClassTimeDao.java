@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -116,4 +117,7 @@ public interface TeacherClassTimeDao extends JpaRepository<TeacherClassTimes, In
 
     @Query("SELECT tct FROM TeacherClassTimes tct WHERE tct.date = " + "(SELECT MAX(t.date) FROM TeacherClassTimes t WHERE t.classes = tct.classes) " + "AND tct.date < :thresholdDate")
     List<TeacherClassTimes> findClassesWithLastLessonMoreThan3DaysAgo(LocalDateTime thresholdDate);
+
+    @Query("SELECT t FROM TeacherClassTimes t WHERE t.classes.id = :classId AND t.date >= :currentTimestamp ORDER BY t.date ASC")
+    List<TeacherClassTimes> findByClassesId(@Param("classId") int classId, LocalDateTime currentTimestamp);
 }

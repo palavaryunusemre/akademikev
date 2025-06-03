@@ -5,6 +5,7 @@ import com.eva.akademikev.types.dtos.output.MockExamOutput;
 import com.eva.akademikev.types.dtos.output.MockExamQuestionOutput;
 import com.eva.akademikev.types.dtos.output.StudentMockExamAnswerOutput;
 import com.eva.akademikev.types.request.*;
+import com.eva.akademikev.types.response.StudentGetAllTestResponse;
 import com.eva.akademikev.types.response.StudentPerformanceResponse;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
@@ -29,4 +30,5 @@ public interface TestService {
     DataResult<List<StudentMockExamAnswerOutput>> studentMockExamAnswer(UUID id);
     Result<String> mockExamUpdate(MockExamUpdateRequest request);
     DataResult<StudentPerformanceResponse> studentMockExamPerformance(UUID id);
+    DataResult<List<StudentGetAllTestResponse>> studentGetAllTest();
 }

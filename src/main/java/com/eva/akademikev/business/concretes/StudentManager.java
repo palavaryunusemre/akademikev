@@ -10,12 +10,9 @@ import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.services.concretes.JwtService;
 import com.eva.akademikev.types.dtos.input.ProductInput;
 import com.eva.akademikev.types.dtos.input.StudentQuestionsInput;
-import com.eva.akademikev.types.dtos.output.CorrectQuestionOutput;
-import com.eva.akademikev.types.dtos.output.GetAllStudents;
-import com.eva.akademikev.types.dtos.output.StudentSubscriptions;
+import com.eva.akademikev.types.dtos.output.*;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.response.RecommendExamIdResponse;
-import com.eva.akademikev.types.dtos.output.StudentIncompleteTestsOutput;
 import com.eva.akademikev.enums.CorrectOption;
 import com.eva.akademikev.types.response.StudentGeneralScoresResponse;
 import com.eva.akademikev.types.response.StudentInformationResponse;
@@ -64,6 +61,7 @@ public class StudentManager implements StudentService {
     private final TeacherLessonDao teacherLessonDao;
     private final StudentTestScoresDao studentTestScoresDao;
     private final StudentGeneralScoreDao studentGeneralScoreDao;
+    private final MeetingDao meetingDao;
 
     @Override
     public DataResult<?> getRecommendExamId(GetUserRequest getUserRequest) {
@@ -277,9 +275,32 @@ public class StudentManager implements StudentService {
                     long days = ChronoUnit.DAYS.between(earlier, later);
                     long hours = ChronoUnit.HOURS.between(earlier.plusDays(days), later);
                     long minutes = ChronoUnit.MINUTES.between(earlier.plusDays(days).plusHours(hours), later);
+                    LocalDateTime currentTimestamp = now.minusHours(1);
                     String durationDay = (days == 0 ? "" : days + " gün ") +
                             (hours == 0 ? "" : hours + " saat ") +
                             (minutes == 0 && (days > 0 || hours > 0) ? "" : minutes + " dakika");
+
+
+                    List<StudentMeetingTimeOutput> meetingTimes = teacherClassTimeDao
+                            .findByClassesId(subscription.getSubscription().getClasses().getId(), currentTimestamp)
+                            .stream()
+                            .map(classTime -> {
+                                Optional<Meeting> meetingOpt = meetingDao.findByTeacherClassTimesId(classTime.getId());
+                                boolean isActive = meetingOpt.isPresent() && meetingOpt.get().isActive();
+                                Integer meetingId = null;
+
+                                if (isActive) {
+                                    meetingId = Math.toIntExact(meetingOpt.get().getId());
+                                }
+
+                                return StudentMeetingTimeOutput.builder()
+                                        .id(classTime.getId())
+                                        .time(classTime.getDate())
+                                        .meetingStatus(isActive)
+                                        .meetingId(meetingId)
+                                        .build();
+                            })
+                            .toList();
 
                     return new StudentSubscriptions(
                             subscription.getId(),
@@ -293,7 +314,8 @@ public class StudentManager implements StudentService {
                             subscription.getSubscription().getEndDate(),
                             subscription.getSubscription().getClasses().getClassName(),
                             subscription.getSubscription().getClasses().getSubExam().getName(),
-                            teacherLessonDao.findFirstByUserTeacherId(subscription.getUserTeacher().getId()).get().getLessonExam().getLesson().getName()
+                            teacherLessonDao.findFirstByUserTeacherId(subscription.getUserTeacher().getId()).get().getLessonExam().getLesson().getName(),
+                            meetingTimes
                             );
                 }).collect(Collectors.toList());
 

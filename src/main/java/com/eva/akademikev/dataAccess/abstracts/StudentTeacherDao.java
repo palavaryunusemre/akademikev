@@ -62,4 +62,21 @@ public interface StudentTeacherDao extends JpaRepository<StudentTeacher, Integer
     Optional<StudentTeacher> findByUserStudentIdAndSubscriptionClassesId(UUID studentId, Integer classId);
 
     List<StudentTeacher> findAllByUserStudentIdAndSubscriptionStatus(UUID id, boolean b);
+    @Query("SELECT st FROM StudentTeacher st " +
+            "JOIN FETCH st.subscription s " +
+            "WHERE st.userStudent.id = :userId " +
+            "AND s.status = true " +
+            "AND s.startDate <= CURRENT_TIMESTAMP " +
+            "AND s.endDate >= CURRENT_TIMESTAMP " +
+            "AND st.createdAt IN (" +
+            "  SELECT MAX(st2.createdAt) FROM StudentTeacher st2 " +
+            "  JOIN st2.subscription s2 " +
+            "  WHERE st2.userStudent.id = :userId " +
+            "  AND s2.status = true " +
+            "  AND s2.startDate <= CURRENT_TIMESTAMP " +
+            "  AND s2.endDate >= CURRENT_TIMESTAMP " +
+            "  GROUP BY st2.userTeacher.id" +
+            ")")
+    List<StudentTeacher> findLatestActiveSubscriptionsPerTeacher(@Param("userId") UUID userId);
+
 }

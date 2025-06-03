@@ -13,6 +13,6 @@ public interface QuestionDao extends JpaRepository<Question, Integer> {
     int delete(int id);
     @Query("FROM Question WHERE id = :id")
     Question getById(int id);
-
     List<Question> findAllByTestId(int testId);
+    void deleteAllByTestId(int id);
 }

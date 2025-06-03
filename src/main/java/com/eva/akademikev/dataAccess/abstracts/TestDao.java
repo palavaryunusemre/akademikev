@@ -1,9 +1,11 @@
 package com.eva.akademikev.dataAccess.abstracts;
 
 import com.eva.akademikev.entities.concretes.Test;
+import com.eva.akademikev.types.response.StudentGetAllTestResponse;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.*;
 
@@ -46,4 +48,11 @@ public interface TestDao extends JpaRepository<Test, Integer> {
             "WHERE t.id = :id " +
             "ORDER BY q.index")
     List<Object[]> getTest(int id);
+
+    List<Test> findByTeacherLessonSubjectIdTeacherLessonUserTeacherIdAndDraft(UUID id,boolean draft);
+
+    @Query("SELECT COUNT(t) FROM Test t " +
+            "WHERE t.teacherLessonSubjectId.teacherLesson.userTeacher.id = :teacherId " +
+            "AND t.draft = false")
+    long countTestsByTeacherIdAndDraft(@Param("teacherId") UUID teacherId);
 }
