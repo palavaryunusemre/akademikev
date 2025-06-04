@@ -40,10 +40,6 @@ public class StudentController {
     public ResponseEntity<?> completeTheTest(@Valid @RequestBody StudentTestRequest studentTestRequest){
         return ResponseEntity.ok(this.studentService.completeTheTest(studentTestRequest));
     }
-    @PostMapping(SCORES)
-    public ResponseEntity<?> scores(@Valid @RequestBody GetUserRequest getUserRequest){
-        return ResponseEntity.ok(this.studentService.testScores(getUserRequest));
-    }
     @PostMapping(GET_SUBSCRIPTION_TESTS)
     public ResponseEntity<?> getSubscriptionTests(@Valid @RequestBody GetUserRequest request){
         return ResponseEntity.ok(this.studentService.getSubscriptionTests(request));

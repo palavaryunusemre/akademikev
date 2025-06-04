@@ -17,7 +17,6 @@ public interface StudentService {
     Result subcription(StudentSubcriptionRequest studentSubcriptionRequest);
     DataResult getTest(GetUserRequest request);
     Result  completeTheTest(StudentTestRequest studentTestRequest);
-    DataResult testScores(GetUserRequest getUserRequest);
     DataResult<?> getStudents();
     DataResult<List<Map<String, Object>>> getSubscriptionTests(GetUserRequest request);
     DataResult<List<StudentSubscriptions>> getAllSubscriptions(GetUserRequest request);

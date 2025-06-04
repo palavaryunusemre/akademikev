@@ -44,6 +44,7 @@ public class TestManager implements TestService {
     private final StudentMockExamScoresDao studentMockExamScoresDao;
     private final StudentGeneralScoreDao studentGeneralScoreDao;
     private final TeacherLessonDao teacherLessonDao;
+    private final StudentTestScoresDao studentTestScoresDao;
     @Transactional
     @Override
     @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
@@ -95,7 +96,6 @@ public class TestManager implements TestService {
         final Boolean subscription = studentTeacherDao.findByStudentAndTeacher(requestID, request.getId()) != null
                 || requestID.equals(request.getId());
 
-        // Önce öğretmen bilgilerini alalım
         User teacher = userDao.getUserById(request.getId());
 
         // Temel öğretmen yanıtını oluşturalım
@@ -104,7 +104,7 @@ public class TestManager implements TestService {
         response.setExamNames(new HashSet<>());
         response.setTests(new ArrayList<>());
         response.setSubscription(subscription);
-        response.setTestCount(0); // Başlangıçta test sayısı 0
+        response.setTestCount(0);
 
         // Öğretmenin testleri varsa ekleyelim
         List<Object[]> tests = testDao.getTeacherAllTest(request.getId(), request.isDraft());
@@ -121,10 +121,12 @@ public class TestManager implements TestService {
 
                 // Sınav adını ekle
                 response.getExamNames().add(examName);
-
+                boolean status = false;
+                if(studentTestDao.findByTestId(testId).isPresent())
+                    status = true;
                 // Testi ekle
                 response.getTests().add(new TeacherTestParameterOutput(
-                        testId, title, draft, questionCount, subject, subjectId
+                        testId, title, draft, questionCount, subject, subjectId,status
                 ));
             }
 
@@ -225,6 +227,78 @@ public class TestManager implements TestService {
         test.get().setDraft(true);
         testDao.save(test.get());
         return new Result<>(true, 200);
+    }
+    @Override
+    public DataResult<List<AllTestScoresOutput>> studentGetAllTestScores() {
+        if(currentUserService.getCurrentUserId() == null || userDao.findById(currentUserService.getCurrentUserId()).isEmpty())
+            return new DataResult<>(false,5005,"Geçersiz kullanıcı!");
+        List<StudentTestScores> data = studentTestScoresDao.findAllByStudentTestUserStudentId(currentUserService.getCurrentUserId());
+        if(data.isEmpty())
+            return new DataResult<>(null,true,200);
+        List<AllTestScoresOutput> outputs = data.stream().map(
+                index->new AllTestScoresOutput(
+                        index.getStudentTest().getTest().getId(),
+                        index.getStudentTest().getTest().getTitle(),
+                        index.getStudentTest().getTest().getDescription(),
+                        index.getStudentTest().getTest().getTeacherLessonSubjectId().getTeacherLesson().getUserTeacher().getNickName(),
+                        index.getStudentTest().getTest().getTeacherLessonSubjectId().getName(),
+                        (double) ((index.getCorrectCount()*100)/(index.getCorrectCount()+ index.getInCorrectCount()+index.getBlankCorrectCount()))
+                )
+        ).collect(Collectors.toList());
+        return new DataResult<>(outputs,true,200);
+    }
+    @Override
+    public DataResult<List<CheckTestResultOutput>> checkTestResult(Integer id) {
+        if(currentUserService.getCurrentUserId() == null || userDao.findById(currentUserService.getCurrentUserId()).isEmpty())
+            return new DataResult<>(false,5005,"Geçersiz kullanıcı!");
+        if(id == null || studentTestDao.findByTestId(id).isEmpty())
+            return new DataResult<>(false,5005,"Geçersiz test!");
+        List<StudentQuestion> studentQuestion = studentQuestionDao.findAllByStudentTestTestId(id);
+        if(studentQuestion.isEmpty())
+            return new DataResult<>(null,true,5005);
+        List<CheckTestResultOutput> outputs = studentQuestionDao.findAllByStudentTestUserStudentIdAndStudentTestTestId(currentUserService.getCurrentUserId(),id).stream()
+                .map(index->new CheckTestResultOutput(
+                        index.getQuestion().getId(),
+                        index.getQuestion().getIndex(),
+                        index.getQuestion().getCorrectOption(),
+                        index.getAnswer().toString()
+                )).collect(Collectors.toList());
+        return new DataResult<>(outputs,true,200);
+    }
+    @Override
+    public DataResult<List<StudentGetAllTestResponse>> studentGetAllTest() {
+        if(currentUserService.getCurrentUserId() == null || userDao.findById(currentUserService.getCurrentUserId()).isEmpty())
+            return new DataResult<>(false, 5005, "Geçersiz kullanıcı bilgisi.");
+
+        UUID userId = currentUserService.getCurrentUserId();
+
+        List<StudentTeacher> studentTeachers = studentTeacherDao.findLatestActiveSubscriptionsPerTeacher(userId);
+
+        List<StudentGetAllTestResponse> testResponses = new ArrayList<>();
+
+        for (StudentTeacher studentTeacher : studentTeachers) {
+            UUID teacherId = studentTeacher.getUserTeacher().getId();
+            String nickName = studentTeacher.getUserTeacher().getNickName();
+
+            long testCount = testDao.countTestsByTeacherIdAndDraft(teacherId);
+
+            String lessonName = "";
+            List<TeacherLesson> teacherLessons = teacherLessonDao.findAllByUserTeacherId(teacherId);
+            if (!teacherLessons.isEmpty()) {
+                lessonName = teacherLessons.get(0).getLessonExam().getLesson().getName();
+            }
+
+            StudentGetAllTestResponse response = StudentGetAllTestResponse.builder()
+                    .teacherId(teacherId)
+                    .nickName(nickName)
+                    .lessonName(lessonName)
+                    .testCount(testCount)
+                    .build();
+
+            testResponses.add(response);
+        }
+
+        return new DataResult<>(testResponses, true, 200);
     }
     //
     // Mock Exam
@@ -503,43 +577,6 @@ public class TestManager implements TestService {
 
         return new DataResult<>(response, true, 200);
     }
-
-    @Override
-    public DataResult<List<StudentGetAllTestResponse>> studentGetAllTest() {
-        if(currentUserService.getCurrentUserId() == null || userDao.findById(currentUserService.getCurrentUserId()).isEmpty())
-            return new DataResult<>(false, 5005, "Geçersiz kullanıcı bilgisi.");
-
-        UUID userId = currentUserService.getCurrentUserId();
-
-        List<StudentTeacher> studentTeachers = studentTeacherDao.findLatestActiveSubscriptionsPerTeacher(userId);
-
-        List<StudentGetAllTestResponse> testResponses = new ArrayList<>();
-
-        for (StudentTeacher studentTeacher : studentTeachers) {
-            UUID teacherId = studentTeacher.getUserTeacher().getId();
-            String nickName = studentTeacher.getUserTeacher().getNickName();
-
-            long testCount = testDao.countTestsByTeacherIdAndDraft(teacherId);
-
-            String lessonName = "";
-            List<TeacherLesson> teacherLessons = teacherLessonDao.findAllByUserTeacherId(teacherId);
-            if (!teacherLessons.isEmpty()) {
-                lessonName = teacherLessons.get(0).getLessonExam().getLesson().getName();
-            }
-
-            StudentGetAllTestResponse response = StudentGetAllTestResponse.builder()
-                    .teacherId(teacherId)
-                    .nickName(nickName)
-                    .lessonName(lessonName)
-                    .testCount(testCount)
-                    .build();
-
-            testResponses.add(response);
-        }
-
-        return new DataResult<>(testResponses, true, 200);
-    }
-
     //
     // PRIVATE
     //

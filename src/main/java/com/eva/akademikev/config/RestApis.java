@@ -145,4 +145,6 @@ public class RestApis {
     public static final String STUDENT_MOCK_EXAM_PERFORMANCE = "/mockExamPerformance";
     public static final String GENERAL_SCORES = "/generalScore";
     public static final String STUDENT_GET_ALL_TESTS = "/getAllTest";
+    public static final String GET_ALL_TEST_SCORES = "/getAllTestScores";
+    public static final String CHECK_TEST_RESULTS = "/checkTestResult";
 }

@@ -1,9 +1,7 @@
 package com.eva.akademikev.business.abstracts;
 
 import com.eva.akademikev.types.dtos.input.StudentMockExamQuestionInput;
-import com.eva.akademikev.types.dtos.output.MockExamOutput;
-import com.eva.akademikev.types.dtos.output.MockExamQuestionOutput;
-import com.eva.akademikev.types.dtos.output.StudentMockExamAnswerOutput;
+import com.eva.akademikev.types.dtos.output.*;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.response.StudentGetAllTestResponse;
 import com.eva.akademikev.types.response.StudentPerformanceResponse;
@@ -31,4 +29,6 @@ public interface TestService {
     Result<String> mockExamUpdate(MockExamUpdateRequest request);
     DataResult<StudentPerformanceResponse> studentMockExamPerformance(UUID id);
     DataResult<List<StudentGetAllTestResponse>> studentGetAllTest();
+    DataResult<List<AllTestScoresOutput>> studentGetAllTestScores();
+    DataResult<List<CheckTestResultOutput>> checkTestResult(Integer id);
 }

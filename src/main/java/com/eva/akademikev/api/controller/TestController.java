@@ -2,9 +2,7 @@ package com.eva.akademikev.api.controller;
 
 import com.eva.akademikev.business.abstracts.TestService;
 import com.eva.akademikev.types.dtos.input.StudentMockExamQuestionInput;
-import com.eva.akademikev.types.dtos.output.MockExamOutput;
-import com.eva.akademikev.types.dtos.output.MockExamQuestionOutput;
-import com.eva.akademikev.types.dtos.output.StudentMockExamAnswerOutput;
+import com.eva.akademikev.types.dtos.output.*;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.response.StudentGetAllTestResponse;
 import com.eva.akademikev.types.response.StudentPerformanceResponse;
@@ -88,5 +86,13 @@ public class TestController {
     @GetMapping(STUDENT_GET_ALL_TESTS)
     public ResponseEntity<DataResult<List<StudentGetAllTestResponse>>> studentGetAllTest(){
         return ResponseEntity.ok(testService.studentGetAllTest());
+    }
+    @GetMapping(GET_ALL_TEST_SCORES)
+    public ResponseEntity<DataResult<List<AllTestScoresOutput>>> getAllTestScores(){
+        return ResponseEntity.ok(testService.studentGetAllTestScores());
+    }
+    @GetMapping(CHECK_TEST_RESULTS)
+    public ResponseEntity<DataResult<List<CheckTestResultOutput>>> checkTestResult(@RequestParam Integer id){
+        return ResponseEntity.ok(testService.checkTestResult(id));
     }
 }

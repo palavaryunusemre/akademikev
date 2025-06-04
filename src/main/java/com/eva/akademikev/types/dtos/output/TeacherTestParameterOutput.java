@@ -14,5 +14,6 @@ public class TeacherTestParameterOutput {
     private long questionCount;
     private String subject;
     private int subjectId;
+    private boolean status;
 
 }

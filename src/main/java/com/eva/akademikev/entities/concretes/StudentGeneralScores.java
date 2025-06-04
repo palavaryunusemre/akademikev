@@ -22,13 +22,20 @@ public class StudentGeneralScores {
     @ManyToOne
     @JoinColumn(name = "student", nullable = false)
     private User users;
-    private Double overallSuccessRate;
-    private Long testCount;
-    private Long mockExamCount;
-    private Long questionCount;
-    private Long correctAnswer;
-    private Long wrongAnswer;
-    private Long blankAnswer;
+    @Builder.Default
+    private double overallSuccessRate = 0.0;
+    @Builder.Default
+    private long testCount = 0L;
+    @Builder.Default
+    private long mockExamCount = 0L;
+    @Builder.Default
+    private long questionCount = 0L;
+    @Builder.Default
+    private long correctAnswer = 0L;
+    @Builder.Default
+    private long wrongAnswer = 0L;
+    @Builder.Default
+    private long blankAnswer = 0L;
     @CreationTimestamp
     @Column(updatable = false, name="created_at")
     private Date createdAt;

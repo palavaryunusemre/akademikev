@@ -12,11 +12,8 @@ import com.eva.akademikev.types.dtos.input.ProductInput;
 import com.eva.akademikev.types.dtos.input.StudentQuestionsInput;
 import com.eva.akademikev.types.dtos.output.*;
 import com.eva.akademikev.types.request.*;
-import com.eva.akademikev.types.response.RecommendExamIdResponse;
+import com.eva.akademikev.types.response.*;
 import com.eva.akademikev.enums.CorrectOption;
-import com.eva.akademikev.types.response.StudentGeneralScoresResponse;
-import com.eva.akademikev.types.response.StudentInformationResponse;
-import com.eva.akademikev.types.response.UserResponseDto;
 import com.eva.akademikev.utilities.components.Mask;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
@@ -147,50 +144,8 @@ public class StudentManager implements StudentService {
             studentQuestion.setStudentTest(studentTest);
             studentQuestionDao.save(studentQuestion);
         }
-        StudentTestScores(studentTestRequest);
+        studentTestScores(studentTestRequest);
         return new Result<>(true, 200);
-    }
-    @Override
-    public DataResult<?> testScores(GetUserRequest getUserRequest) {
-        List<Map<String, Object>> testSummaries = studentTestDao.findTestSummary(getUserRequest.getId());
-        List<StudentIncompleteTestsOutput> responses = new ArrayList<>();
-
-        for (Map<String, Object> summary : testSummaries) {
-            int testId = ((Number) summary.get("testId")).intValue();
-            List<Map<String, Object>> questionDetails =
-                    studentTestDao.findTestQuestionDetails(getUserRequest.getId(), testId);
-            Map<Integer, CorrectQuestionOutput> uniqueAnswers = new HashMap<>();
-
-            for (Map<String, Object> detail : questionDetails) {
-                int questionId = ((Number) detail.get("questionId")).intValue();
-                int questionIndex = ((Number) detail.get("questionIndex")).intValue();
-                CorrectOption correctOption = (CorrectOption) detail.get("correctOption");
-                CorrectOption studentAnswer = (CorrectOption) detail.get("studentAnswer");
-                if (!uniqueAnswers.containsKey(questionId) ||
-                        (uniqueAnswers.get(questionId).getStudentAnswer() == null && studentAnswer != null)) {
-                    uniqueAnswers.put(questionId,
-                            new CorrectQuestionOutput(questionId, questionIndex, correctOption, studentAnswer));
-                }
-            }
-
-            long totalQuestions = ((Number) summary.get("totalQuestions")).longValue();
-            long answeredQuestions = ((Number) summary.get("answeredQuestions")).longValue();
-            double completion = totalQuestions > 0 ? (answeredQuestions * 100.0) / totalQuestions : 0;
-
-            responses.add(new StudentIncompleteTestsOutput(
-                    testId,
-                    (String) summary.get("title"),
-                    (String) summary.get("description"),
-                    (String) summary.get("subject"),
-                    (String) summary.get("nickName"),
-                    (UUID) summary.get("teacherId"),
-                    ((Number) summary.get("subjectId")).intValue(),
-                    completion,
-                    new ArrayList<>(uniqueAnswers.values())
-            ));
-        }
-
-        return new DataResult<>(responses, true, 200);
     }
     @Override
     @Cacheable(value = STUDENTS)
@@ -458,25 +413,32 @@ public class StudentManager implements StudentService {
 
         return new Result<>(true, 200, "Başarılı", price);
     }
-    private void StudentTestScores(StudentTestRequest request){
+    private void studentTestScores(StudentTestRequest request){
         int correctCount=0;
         int inCorrectCount=0;
         int blankCorrectCount=0;
         List<Question> questions = questionDao.findAllByTestId(request.getTestId());
-        Map<Integer, String> studentAnswers = request.getAnswers().stream()
+        Map<Integer, CorrectOption> studentAnswers = request.getAnswers().stream()
                 .collect(Collectors.toMap(
                         StudentQuestionsInput::getQuestionId,
-                        StudentQuestionsInput::getAnswer
+                        answer -> {
+                            try {
+                                return CorrectOption.valueOf(answer.getAnswer().toUpperCase());
+                            } catch (IllegalArgumentException e) {
+                                return null;
+                            }
+                        }
                 ));
-
         for(Question question : questions){
-            String answer = studentAnswers.get(question.getId());
-            if(answer.isEmpty() || answer.isBlank())
-                blankCorrectCount+=1;
-            else if(question.getCorrectOption().toString().equals(answer))
-                correctCount+=1;
-            else
-                inCorrectCount+=1;
+            CorrectOption answer = studentAnswers.get(question.getId());
+
+            if(answer == null) {
+                blankCorrectCount += 1;
+            } else if(question.getCorrectOption() == answer) {
+                correctCount += 1;
+            } else {
+                inCorrectCount += 1;
+            }
         }
         StudentTestScores studentTestScores = StudentTestScores.builder()
                 .studentTest(studentTestDao.findByTestId(request.getTestId()).get())
@@ -485,6 +447,34 @@ public class StudentManager implements StudentService {
                 .blankCorrectCount((long)blankCorrectCount)
                 .build();
         studentTestScoresDao.save(studentTestScores);
+        double successRate = (double) (correctCount * 100) / (correctCount+inCorrectCount+blankCorrectCount);
+        ScoreAndNetResponse scoreAndNetResponse = new ScoreAndNetResponse(successRate,0,correctCount,inCorrectCount,blankCorrectCount);
+        studentGeneralScores(userDao.getUserById(request.getStudentId()),scoreAndNetResponse);
 
+    }
+    private void studentGeneralScores(User user, ScoreAndNetResponse response){
+        Optional<StudentGeneralScores> studentGeneralScores = studentGeneralScoreDao.findByUsersId(currentUserService.getCurrentUserId());
+        int questionCount = response.correctCount()+response.inCorrectCount()+response.blankCount();
+        double successRate = (double) (response.correctCount() * 100) /questionCount;
+        if(studentGeneralScores.isPresent()){
+            studentGeneralScores.get().setOverallSuccessRate((studentGeneralScores.get().getOverallSuccessRate() + successRate) / (studentGeneralScores.get().getMockExamCount() + studentGeneralScores.get().getTestCount()));
+            studentGeneralScores.get().setTestCount(studentGeneralScores.get().getTestCount() + 1);
+            studentGeneralScores.get().setQuestionCount(studentGeneralScores.get().getQuestionCount() + questionCount);
+            studentGeneralScores.get().setCorrectAnswer(studentGeneralScores.get().getCorrectAnswer() + response.correctCount());
+            studentGeneralScores.get().setWrongAnswer(studentGeneralScores.get().getWrongAnswer() + response.inCorrectCount());
+            studentGeneralScores.get().setBlankAnswer(studentGeneralScores.get().getBlankAnswer() + response.blankCount());
+            studentGeneralScoreDao.saveAndFlush(studentGeneralScores.get());
+        } else {
+            StudentGeneralScores scores = StudentGeneralScores.builder()
+                    .users(user)
+                    .overallSuccessRate(successRate)
+                    .testCount(1L)
+                    .questionCount(questionCount)
+                    .correctAnswer(response.correctCount())
+                    .wrongAnswer(response.inCorrectCount())
+                    .blankAnswer(response.blankCount())
+                    .build();
+            studentGeneralScoreDao.saveAndFlush(scores);
+        }
     }
 }
