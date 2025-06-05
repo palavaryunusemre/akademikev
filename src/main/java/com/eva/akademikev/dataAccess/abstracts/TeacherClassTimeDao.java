@@ -100,18 +100,23 @@ public interface TeacherClassTimeDao extends JpaRepository<TeacherClassTimes, In
             "    LEFT JOIN t.meetings m " +
             "    WHERE t.classes = c " +
             "    AND t.date >= :thresholdDate " +
-            "    AND (m IS NULL OR m.teacher.id != :teacherId OR m.duration <= 20)" +
+            "    AND (m IS NULL OR m.teacher.id != :teacherId " +
+            "        OR CASE WHEN :isAdmin = true THEN true ELSE m.duration <= 20 END)" +
             ")" +
             "GROUP BY c.id, c.className, c.subExam.name, c.classType")
-    List<TeacherClassOutput> teacherClassTimesUpdate(UUID teacherId, @Param("thresholdDate") LocalDateTime thresholdDate);
+    List<TeacherClassOutput> teacherClassTimesUpdate(@Param("teacherId") UUID teacherId,
+                                                     @Param("thresholdDate") LocalDateTime thresholdDate,
+                                                     @Param("isAdmin") boolean isAdmin);
 
     @Query("SELECT new com.eva.akademikev.types.dtos.output.TeacherClassTimeOutput(t.id, t.date) " +
             "FROM TeacherClassTimes t " +
             "LEFT JOIN t.meetings m " +
             "WHERE t.classes.id = :classId " +
-            "AND (m IS NULL OR m.duration <= 20) " +
+            "AND (m IS NULL " +
+            "     OR CASE WHEN :isAdmin = true THEN true ELSE m.duration <= 20 END) " +
             "GROUP BY t.id, t.date")
-    List<TeacherClassTimeOutput> findByClassTimesUpdate(int classId);
+    List<TeacherClassTimeOutput> findByClassTimesUpdate(@Param("classId") int classId,
+                                                        @Param("isAdmin") boolean isAdmin);
 
     Optional<TeacherClassTimes> findTopByClassesIdOrderByDateDesc(int classId);
 
@@ -120,4 +125,6 @@ public interface TeacherClassTimeDao extends JpaRepository<TeacherClassTimes, In
 
     @Query("SELECT t FROM TeacherClassTimes t WHERE t.classes.id = :classId AND t.date >= :currentTimestamp ORDER BY t.date ASC")
     List<TeacherClassTimes> findByClassesId(@Param("classId") int classId, LocalDateTime currentTimestamp);
+
+    Optional<TeacherClassTimes> findTopByClassesIdOrderByDateAsc(Integer classId);
 }

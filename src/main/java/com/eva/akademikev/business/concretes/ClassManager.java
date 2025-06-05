@@ -4,6 +4,7 @@ import com.eva.akademikev.business.abstracts.ClassService;
 import com.eva.akademikev.dataAccess.abstracts.*;
 import com.eva.akademikev.entities.concretes.*;
 import com.eva.akademikev.enums.ClassType;
+import com.eva.akademikev.enums.Roles;
 import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.services.abstracts.EmailService;
 import com.eva.akademikev.types.dtos.output.*;
@@ -117,8 +118,13 @@ public class ClassManager implements ClassService {
         LocalDateTime lastClassDate = teacherClassTimeDao.findTopByClassesIdOrderByDateDesc(teacherClassTimes.getClasses().getId())
                 .map(TeacherClassTimes::getDate)
                 .orElse(LocalDateTime.now());
+        LocalDateTime firstClassDate = teacherClassTimeDao.findTopByClassesIdOrderByDateAsc(teacherClassTimes.getClasses().getId())
+                .map(TeacherClassTimes::getDate)
+                .orElse(LocalDateTime.now());
 
         for (Subscription subscription : subscriptions) {
+            LocalDateTime startDate = firstClassDate.minusDays(1);
+            subscription.setStartDate(startDate);
             LocalDateTime endDate = lastClassDate.plusDays(3);
             subscription.setEndDate(endDate);
             subscription.setStatus(true);
@@ -152,14 +158,18 @@ public class ClassManager implements ClassService {
     @Override
     public DataResult<List<TeacherClassOutput>> getTeacherClassesUpdate(UUID teacherId) {
         LocalDateTime thresholdDate = LocalDateTime.now().minusDays(3);
-        return new DataResult<>(teacherClassTimeDao.teacherClassTimesUpdate(teacherId, thresholdDate), true, 200);
+        boolean isAdmin = Roles.ADMIN.toString().equals(currentUserService.getCurrentUserRole());
+        List<TeacherClassOutput> result = teacherClassTimeDao.teacherClassTimesUpdate(teacherId, thresholdDate, isAdmin);
+        return new DataResult<>(result, true, 200);
     }
     @Override
     public DataResult<List<TeacherClassTimeOutput>> getClassTimesUpdate(int id) {
         Classes classes = classesDao.getById(id);
         if (classes == null)
             return new DataResult<>(false, 5005, "Geçersiz sınıf.");
-        return new DataResult<>(teacherClassTimeDao.findByClassTimesUpdate(id), true, 200);
+        boolean isAdmin = Roles.ADMIN.toString().equals(currentUserService.getCurrentUserRole());
+
+        return new DataResult<>(teacherClassTimeDao.findByClassTimesUpdate(id, isAdmin), true, 200);
     }
     @Override
     public Result<String> updateClassName(UpdateClassNameRequest request) {

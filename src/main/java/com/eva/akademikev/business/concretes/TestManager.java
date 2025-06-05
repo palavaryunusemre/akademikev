@@ -148,6 +148,12 @@ public class TestManager implements TestService {
         Optional<Test> test = testDao.findById(updateTestRequest.getId());
         if(test.isEmpty())
             return new Result<>(false,5005,"Geçersiz test!");
+        if (!updateTestRequest.isDraft()) {
+            int questionCount = updateTestRequest.getQuestions().size();
+            if (questionCount < 10 || questionCount > 20) {
+                return new Result<>(false, 5005, "Testi yayınlayabilmek için en az 10 en fazla 20 soru eklemelisiniz.");
+            }
+        }
         test.get().setTitle(updateTestRequest.getTitle().trim());
         test.get().setDescription(updateTestRequest.getDescription());
         test.get().setDraft(!test.get().isDraft());
@@ -157,12 +163,6 @@ public class TestManager implements TestService {
             return new Result<>(true,200,"Bu testin sorularını güncelleyemezsiniz! Bu testi tamamlamış kullanıcılar mevcut! Testin açıklama, başlık, konusu ve yayın durumunu değiştirilebilir.");
         }
 
-        if (!updateTestRequest.isDraft()) {
-            int questionCount = updateTestRequest.getQuestions().size();
-            if (questionCount < 10 || questionCount > 20) {
-                return new Result<>(false, 5005, "Testi yayınlayabilmek için en az 10 en fazla 20 soru eklemelisiniz.");
-            }
-        }
         questionDao.deleteAllByTestId(test.get().getId());
 
         for (CreateQuestionInput index : updateTestRequest.getQuestions()) {

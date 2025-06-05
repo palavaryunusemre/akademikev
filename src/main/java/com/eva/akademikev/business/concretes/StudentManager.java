@@ -72,7 +72,6 @@ public class StudentManager implements StudentService {
         userDao.updateRecommentExamId(updateRecommenExamIdRequest.getId(), updateRecommenExamIdRequest.getRecommendedExamId());
         return new Result<>(true, 200);
     }
-    @Transactional
     @Override
     public Result<?> subcription(StudentSubcriptionRequest request) {
         List<ProductInput> productInputs = request.getProductInputs();
