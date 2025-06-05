@@ -141,22 +141,34 @@ public class TestManager implements TestService {
     }
     @Transactional
     @Override
-    public Result updateTest(UpdateTestRequest updateTestRequest) {
+    public Result<String> updateTest(UpdateTestRequest updateTestRequest) {
         if (!userDao.getUserById(currentUserService.getCurrentUserId()).getSuperActivate())
             return new Result<>(false, 5005, "Hesabınız pasiftir. Bu işlemi gerçekleştiremezsiniz.");
+        List<StudentTest> studentTests = studentTestDao.findAllByTestId(updateTestRequest.getId());
+        Optional<Test> test = testDao.findById(updateTestRequest.getId());
+        if(test.isEmpty())
+            return new Result<>(false,5005,"Geçersiz test!");
+        test.get().setTitle(updateTestRequest.getTitle().trim());
+        test.get().setDescription(updateTestRequest.getDescription());
+        test.get().setDraft(!test.get().isDraft());
+        test.get().setTeacherLessonSubjectId(teacherLessonSubjectDao.findById(updateTestRequest.getSubjectId()).get());
+        testDao.save(test.get());
+        if(!studentTests.isEmpty()){
+            return new Result<>(true,200,"Bu testin sorularını güncelleyemezsiniz! Bu testi tamamlamış kullanıcılar mevcut! Testin açıklama, başlık, konusu ve yayın durumunu değiştirilebilir.");
+        }
+
         if (!updateTestRequest.isDraft()) {
             int questionCount = updateTestRequest.getQuestions().size();
             if (questionCount < 10 || questionCount > 20) {
-                return new Result<>(false, 5006, "Testi yayınlayabilmek için en az 10 en fazla 20 soru eklemelisiniz.");
+                return new Result<>(false, 5005, "Testi yayınlayabilmek için en az 10 en fazla 20 soru eklemelisiniz.");
             }
         }
-        questionDao.delete(updateTestRequest.getId());
-        testDao.updateTest(updateTestRequest.getId(), updateTestRequest.getTitle().trim(), updateTestRequest.getDescription().trim(), updateTestRequest.isDraft());
-        Test test = testDao.getById(updateTestRequest.getId());
+        questionDao.deleteAllByTestId(test.get().getId());
+
         for (CreateQuestionInput index : updateTestRequest.getQuestions()) {
             Question question = new Question();
             question.setQuestion(index.getQuestion().trim());
-            question.setTest(test);
+            question.setTest(test.get());
             question.setQuestion(index.getQuestion().trim());
             question.setOptionA(index.getOptionA().trim());
             question.setOptionB(index.getOptionB().trim());
@@ -173,7 +185,7 @@ public class TestManager implements TestService {
             question.setCorrectOption(CorrectOption.valueOf(index.getCorrectOption().toUpperCase().trim()));
             questionDao.save(question);
         }
-        return new Result(true, 200);
+        return new Result<>(true, 200);
     }
     @Override
     public DataResult<?> getTest(int id) {
@@ -218,12 +230,6 @@ public class TestManager implements TestService {
         if (test.isEmpty()) {
             return new Result<>(false, 5005, "Test bulunamadı.");
         }
-        Optional<StudentQuestion> studentQuestion = studentQuestionDao.findByStudentTestTestId(id);
-        if (studentQuestion.isPresent())
-            studentQuestionDao.deleteAllByStudentTestTestId(id);
-        Optional<StudentTest> studentTest = studentTestDao.findByTestId(id);
-        if (studentTest.isPresent())
-            studentTestDao.deleteAllByTestId(id);
         test.get().setDraft(true);
         testDao.save(test.get());
         return new Result<>(true, 200);

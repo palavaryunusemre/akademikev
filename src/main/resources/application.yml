@@ -19,11 +19,11 @@ spring:
   cache:
     type: redis
   datasource:
-    url: jdbc:postgresql://localhost:5432/QuestionWorld #docker: jdbc:postgresql://postgres:5432/QuestionWorld localde: jdbc:postgresql://localhost:5432/QuestionWorld
+    url: jdbc:postgresql://postgres:5432/QuestionWorld #docker: jdbc:postgresql://postgres:5432/QuestionWorld localde: jdbc:postgresql://localhost:5432/QuestionWorld
     username: postgres
     password: ${DB_PASSWORD}
   redis:
-    host: localhost
+    host: redis
     port: 6379
     connect-timeout: 5000
     timeout: 5000

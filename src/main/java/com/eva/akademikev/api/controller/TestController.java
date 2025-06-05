@@ -32,7 +32,7 @@ public class TestController {
         return ResponseEntity.ok(this.testService.getTests(teacherTestRequest));
     }
     @PostMapping(UPDATE_TEST)
-    public ResponseEntity<?> update(@Valid @RequestBody UpdateTestRequest updateTestRequest){
+    public ResponseEntity<Result<String>> update(@Valid @RequestBody UpdateTestRequest updateTestRequest){
         return ResponseEntity.ok(this.testService.updateTest(updateTestRequest));
     }
     @GetMapping(GET_TEST)

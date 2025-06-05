@@ -14,7 +14,7 @@ import java.util.UUID;
 public interface TestService {
     Result create(CreateTestRequest createTestRequest);
     DataResult getTests(GetTeacherTestRequest getTeacherTestRequest);
-    Result updateTest(UpdateTestRequest updateTestRequest);
+    Result<String> updateTest(UpdateTestRequest updateTestRequest);
     DataResult<?> getTest(int id);
     Result<String> delete(int id);
     Result<String> updateTestDraft(int id);

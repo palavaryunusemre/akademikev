@@ -37,10 +37,6 @@ public interface TestDao extends JpaRepository<Test, Integer> {
             "t.teacherLessonSubjectId.id ")
     List<Object[]> getTeacherAllTest(UUID id, boolean draft);
 
-    @Modifying
-    @Query("UPDATE Test SET title = :title, description = :description, draft = :draft WHERE id = :id")
-    int updateTest(int id, String title, String description, boolean draft);
-
     @Query("SELECT t.id as testId, t.title, t.description, t.draft, t.teacherLessonSubjectId.id, " +
             "q.id as questionId, q.question, q.correctOption, q.optionA, q.optionB, q.optionC, q.optionD, q.optionE, q.index, q.typeA, q.typeB, q.typeC, q.typeD, q.typeE, q.typeQuestion " +
             "FROM Test t " +
@@ -48,8 +44,6 @@ public interface TestDao extends JpaRepository<Test, Integer> {
             "WHERE t.id = :id " +
             "ORDER BY q.index")
     List<Object[]> getTest(int id);
-
-    List<Test> findByTeacherLessonSubjectIdTeacherLessonUserTeacherIdAndDraft(UUID id,boolean draft);
 
     @Query("SELECT COUNT(t) FROM Test t " +
             "WHERE t.teacherLessonSubjectId.teacherLesson.userTeacher.id = :teacherId " +

@@ -11,8 +11,8 @@
 	<groupId>com.eva</groupId>
 	<artifactId>akademikev</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>questionWorld</name>
-	<description>Question World project for Spring Boot</description>
+	<name>akademikev</name>
+	<description>Akademikev project for Spring Boot</description>
 	<url/>
 	<licenses>
 		<license/>
