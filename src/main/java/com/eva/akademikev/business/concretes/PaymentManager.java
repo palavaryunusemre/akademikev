@@ -6,7 +6,6 @@ import com.eva.akademikev.entities.concretes.*;
 import com.eva.akademikev.enums.PaymentStatus;
 import com.eva.akademikev.services.concretes.ActivateSubscriptionService;
 import com.eva.akademikev.services.concretes.CouponService;
-import com.eva.akademikev.services.abstracts.EmailService;
 import com.eva.akademikev.types.dtos.input.ProductInput;
 import com.eva.akademikev.types.request.PaymentCallbackRequest;
 import com.eva.akademikev.types.request.StudentSubcriptionRequest;
@@ -16,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -32,8 +30,6 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-import static com.eva.akademikev.config.CacheConstants.SEARCH_TEACHER;
-import static com.eva.akademikev.config.CacheConstants.TEACHERS;
 
 @Slf4j
 @Service
@@ -70,10 +66,7 @@ public class PaymentManager implements PaymentService {
     private final PaymentDao paymentDao;
     private final PaymentClassesDao paymentClassesDao;
     private final ClassesDao classesDao;
-    private final ShoppingCartDao shoppingCartDao;
     private final CouponService couponService;
-    private final StudentCouponDao studentCouponDao;
-    private final EmailService emailService;
     private final ActivateSubscriptionService activateSubscriptionService;
     private final MockExamDao mockExamDao;
 
@@ -102,7 +95,6 @@ public class PaymentManager implements PaymentService {
             return new Result<>(false, 5005, "Bir hata oluştu." + e.getMessage());
         }
     }
-    @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
     @Override
     public ResponseEntity<String> handlePaymentCallback(PaymentCallbackRequest request) {
         String dataToHash = request.getMerchant_oid() + merchantSalt + request.getStatus() + request.getTotal_amount();
@@ -127,8 +119,8 @@ public class PaymentManager implements PaymentService {
                         .mockExam(product.getMockExam() != null ? product.getMockExam().getId() : null)
                         .notes(product.getNotes())
                         .build();
-                activateSubscriptionService.activateSubscription(studentId, productInput);
-                setShoppingCart(studentId,productInput,payment.get(0).getPayments().getMerchantOid());
+                activateSubscriptionService.activateSubscription(studentId, productInput,payment.get(0).getPayments().getMerchantOid());
+                //setShoppingCart(studentId,productInput,payment.get(0).getPayments().getMerchantOid());
             }
             couponService.coupon(studentId);
 
@@ -259,34 +251,6 @@ public class PaymentManager implements PaymentService {
             return Base64.getEncoder().encodeToString(hmac);
         } catch (Exception e) {
             throw new RuntimeException("Error generating HMAC", e);
-        }
-    }
-    private void setShoppingCart(UUID studentId, ProductInput productInput, String merchantOid){
-        if(productInput.getClasses() != null){
-            Optional<ShoppingCart> shoppingCart = shoppingCartDao.findByUsersIdAndClassesId(studentId, productInput.getClasses());
-            if(shoppingCart.isPresent()){
-                shoppingCart.get().setStatus(false);
-                shoppingCart.get().setMerchantOid(merchantOid);
-                shoppingCartDao.save(shoppingCart.get());
-                if(shoppingCart.get().getCoupons() != null){
-                    StudentCoupon studentCoupon = studentCouponDao.findByCouponCode(shoppingCart.get().getCoupons().getCouponCode()).get();
-                    studentCoupon.setStatus(true);
-                    studentCouponDao.save(studentCoupon);
-                }
-            }
-            Optional<Classes> classes = classesDao.findById(productInput.getClasses());
-            classes.ifPresent(value -> emailService.sendNewSubscriptionNotification(
-                    value.getUser().getEmail(),
-                    value.getUser().getFirstName() + " " + value.getUser().getLastName(),
-                    value.getClassName()
-            ));
-        } else if(productInput.getMockExam() != null){
-            Optional<ShoppingCart> shoppingCart = shoppingCartDao.findByUsersIdAndMockExamId(studentId,productInput.getMockExam());
-            if(shoppingCart.isPresent()){
-                shoppingCart.get().setStatus(false);
-                shoppingCart.get().setMerchantOid(merchantOid);
-                shoppingCartDao.save(shoppingCart.get());
-            }
         }
     }
 }

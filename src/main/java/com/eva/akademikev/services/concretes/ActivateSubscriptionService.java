@@ -3,14 +3,19 @@ package com.eva.akademikev.services.concretes;
 import com.eva.akademikev.dataAccess.abstracts.*;
 import com.eva.akademikev.entities.concretes.*;
 import com.eva.akademikev.enums.ClassType;
+import com.eva.akademikev.services.abstracts.EmailService;
 import com.eva.akademikev.types.dtos.input.ProductInput;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+
+import static com.eva.akademikev.config.CacheConstants.SEARCH_TEACHER;
+import static com.eva.akademikev.config.CacheConstants.TEACHERS;
 
 @Service
 @Slf4j
@@ -25,14 +30,19 @@ public class ActivateSubscriptionService {
     private final ClassesDao classesDao;
     private final StudentTeacherDao studentTeacherDao;
     private final UserDao userDao;
+    private final ShoppingCartDao shoppingCartDao;
+    private final StudentCouponDao studentCouponDao;
+    private final EmailService emailService;
 
-    public void activateSubscription(UUID studentId, ProductInput productInput) {
+    public void activateSubscription(UUID studentId, ProductInput productInput, String merchantOid) {
         if(productInput.getClasses() != null){
             activateClassesSubscription(productInput,studentId);
         } else if(productInput.getMockExam() != null){
             activateMockExamSubscription(productInput,studentId);
         }
+        setShoppingCart(studentId,productInput,merchantOid);
     }
+    @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
     private void activateClassesSubscription(ProductInput productInput, UUID studentId){
         Classes classes = classesDao.findById(productInput.getClasses()).get();
         UUID teacherId = classes.getUser().getId();
@@ -83,5 +93,33 @@ public class ActivateSubscriptionService {
                 .users(userDao.findById(studentId).get())
                 .build();
         studentMockExamDao.save(studentMockExam);
+    }
+    private void setShoppingCart(UUID studentId, ProductInput productInput, String merchantOid){
+        if(productInput.getClasses() != null){
+            Optional<ShoppingCart> shoppingCart = shoppingCartDao.findByUsersIdAndClassesId(studentId, productInput.getClasses());
+            if(shoppingCart.isPresent()){
+                shoppingCart.get().setStatus(false);
+                shoppingCart.get().setMerchantOid(merchantOid);
+                shoppingCartDao.save(shoppingCart.get());
+                if(shoppingCart.get().getCoupons() != null){
+                    StudentCoupon studentCoupon = studentCouponDao.findByCouponCode(shoppingCart.get().getCoupons().getCouponCode()).get();
+                    studentCoupon.setStatus(true);
+                    studentCouponDao.save(studentCoupon);
+                }
+            }
+            Optional<Classes> classes = classesDao.findById(productInput.getClasses());
+            classes.ifPresent(value -> emailService.sendNewSubscriptionNotification(
+                    value.getUser().getEmail(),
+                    value.getUser().getFirstName() + " " + value.getUser().getLastName(),
+                    value.getClassName()
+            ));
+        } else if(productInput.getMockExam() != null){
+            Optional<ShoppingCart> shoppingCart = shoppingCartDao.findByUsersIdAndMockExamId(studentId,productInput.getMockExam());
+            if(shoppingCart.isPresent()){
+                shoppingCart.get().setStatus(false);
+                shoppingCart.get().setMerchantOid(merchantOid);
+                shoppingCartDao.save(shoppingCart.get());
+            }
+        }
     }
 }

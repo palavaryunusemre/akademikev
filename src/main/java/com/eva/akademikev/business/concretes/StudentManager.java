@@ -99,7 +99,7 @@ public class StudentManager implements StudentService {
         try {
             if (totalAmount == 0) {
                 for (ProductInput productInput : request.getProductInputs()) {
-                    activateSubscriptionService.activateSubscription(request.getStudentId(), productInput);
+                    activateSubscriptionService.activateSubscription(request.getStudentId(), productInput,"free");
                 }
                 return new Result<>(true, 200);
             }
