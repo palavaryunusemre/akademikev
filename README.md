@@ -13,7 +13,6 @@ Akademikev, Docker kullanılarak Ubuntu sunucusunda dağıtılan Spring Boot tab
 ## Ön Koşullar
 - Ubuntu sunucusunda Docker ve Docker Compose kurulu olmalı.
 - Backend geliştirme için Java 17.
-- Frontend geliştirme için Node.js ve npm.
 - Backend derleme için Maven.
 - PostgreSQL veritabanı ve Redis örneğine erişim.
 - E-posta işlevselliği için SMTP sunucu kimlik bilgileri.
@@ -123,12 +122,3 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - **E-posta Sorunları**: SMTP kimlik bilgilerini doğrulayın ve `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` ile `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` ayarlarının doğru olduğundan emin olun.
 - **Docker Sorunları**: Hatalar için `docker-compose logs` komutuyla logları kontrol edin.
 
-## Katkıda Bulunma
-1. Depoyu fork edin.
-2. Özellik dalı oluşturun (`git checkout -b özellik/özelliğiniz`).
-3. Değişikliklerinizi commit edin (`git commit -m 'Özelliğinizi ekleyin'`).
-4. Dalı itin (`git push origin özellik/özelliğiniz`).
-5. Pull request açın.
-
-## Lisans
-Bu proje MIT Lisansı ile lisanslanmıştır.
