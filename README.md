@@ -1,61 +1,61 @@
-# Akademikev Project
+# Akademikev Projesi
 
-## Overview
-Akademikev is a Spring Boot-based Java application deployed on an Ubuntu server using Docker. It consists of a frontend and backend, orchestrated via Docker Compose, with PostgreSQL and Redis as dependencies. The application supports features like JWT authentication, OAuth2 with Google, email notifications, and integration with BigBlueButton for meeting functionalities.
+## Genel Bakış
+Akademikev, Docker kullanılarak Ubuntu sunucusunda dağıtılan Spring Boot tabanlı bir Java uygulamasıdır. Frontend ve backend bileşenlerinden oluşur ve Docker Compose ile düzenlenmiştir. PostgreSQL ve Redis bağımlılıkları bulunur. Uygulama, JWT kimlik doğrulaması, Google ile OAuth2, e-posta bildirimleri ve BigBlueButton ile toplantı entegrasyonu gibi özellikleri destekler.
 
-## Project Structure
-- **Backend**: Spring Boot application handling API requests, authentication, and data persistence.
-- **Frontend**: React-based application interacting with the backend API.
-- **Database**: PostgreSQL for relational data storage.
-- **Cache**: Redis for caching and session management.
-- **Docker**: Containerized deployment using Docker Compose.
+## Proje Yapısı
+- **Backend**: API isteklerini, kimlik doğrulamasını ve veri kalıcılığını yöneten Spring Boot uygulaması.
+- **Frontend**: Backend API ile etkileşimde bulunan React tabanlı uygulama.
+- **Veritabanı**: İlişkisel veri depolama için PostgreSQL.
+- **Önbellek**: Oturum yönetimi ve önbellekleme için Redis.
+- **Docker**: Docker Compose ile konteynerleştirilmiş dağıtım.
 
-## Prerequisites
-- Docker and Docker Compose installed on an Ubuntu server.
-- Java 17 for backend development.
-- Node.js and npm for frontend development.
-- Maven for building the backend.
-- Access to a PostgreSQL database and Redis instance.
-- SMTP server credentials for email functionality.
-- Google OAuth2 credentials for authentication.
-- BigBlueButton server URL and secret for meeting integration.
+## Ön Koşullar
+- Ubuntu sunucusunda Docker ve Docker Compose kurulu olmalı.
+- Backend geliştirme için Java 17.
+- Frontend geliştirme için Node.js ve npm.
+- Backend derleme için Maven.
+- PostgreSQL veritabanı ve Redis örneğine erişim.
+- E-posta işlevselliği için SMTP sunucu kimlik bilgileri.
+- Kimlik doğrulama için Google OAuth2 kimlik bilgileri.
+- Toplantı entegrasyonu için BigBlueButton sunucu URL'si ve gizli anahtarı.
 
-## Setup Instructions
+## Kurulum Talimatları
 
-### 1. Clone the Repository
+### 1. Depoyu Klonlayın
 ```bash
 git clone https://github.com/palavaryunusemre/akademikev
 cd akademikev
 ```
 
-### 2. Configure Environment
-Ensure the following environment variables are set in the `docker-compose.yml` file or via a `.env` file for sensitive data:
-- Database credentials (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`).
-- JWT secret key (`JWT_SECRET_KEY`).
-- Google OAuth2 client ID and secret (`SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-ID`, `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-SECRET`).
-- SMTP server details (`SPRING_MAIL_HOST`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`).
-- BigBlueButton server URL and secret (`BBB_SERVER_URL`, `BBB_SERVER_SECRET`).
-- Payment gateway credentials (`MERCHANT_ID`, `MERCHANT_KEY`, `MERCHANT_SALT`).
+### 2. Ortam Ayarlarını Yapılandırın
+Hassas veriler için `docker-compose.yml` dosyasında veya bir `.env` dosyasında aşağıdaki ortam değişkenlerini ayarlayın:
+- Veritabanı kimlik bilgileri (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`).
+- JWT gizli anahtarı (`JWT_SECRET_KEY`).
+- Google OAuth2 istemci kimliği ve gizli anahtarı (`SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-ID`, `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-SECRET`).
+- SMTP sunucu bilgileri (`SPRING_MAIL_HOST`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`).
+- BigBlueButton sunucu URL'si ve gizli anahtarı (`BBB_SERVER_URL`, `BBB_SERVER_SECRET`).
+- Ödeme ağ geçidi kimlik bilgileri (`MERCHANT_ID`, `MERCHANT_KEY`, `MERCHANT_SALT`).
 
-### 3. Docker Compose Setup
-The `docker-compose.yml` file defines the services:
-- **frontend**: React app running on port `8084`, built from `yunusemrepalavar/akademikev-front:v1.0.4`.
-- **app**: Spring Boot backend on port `8082`, built from `yunusemrepalavar/akademikev-backend:v1.0.3`.
-- **postgres**: PostgreSQL database with persistent storage.
-- **redis**: Redis instance for caching.
+### 3. Docker Compose Kurulumu
+`docker-compose.yml` dosyası aşağıdaki servisleri tanımlar:
+- **frontend**: `yunusemrepalavar/akademikev-front:v1.0.4` görüntüsünden oluşturulan React uygulaması, 8084 portunda çalışır.
+- **app**: `yunusemrepalavar/akademikev-backend:v1.0.3` görüntüsünden oluşturulan Spring Boot backend, 8082 portunda çalışır.
+- **postgres**: Kalıcı depolamaya sahip PostgreSQL veritabanı.
+- **redis**: Önbellekleme için Redis örneği.
 
-To start the services:
+Servisleri başlatmak için:
 ```bash
 docker-compose up -d
 ```
 
-To stop the services:
+Servisleri durdurmak için:
 ```bash
 docker-compose down
 ```
 
-### 4. Build and Run Locally (Optional)
-If you need to build the project locally:
+### 4. Yerel Olarak Derleme ve Çalıştırma (İsteğe Bağlı)
+Projeyi yerel olarak derlemek isterseniz:
 
 #### Backend
 ```bash
@@ -71,64 +71,64 @@ npm install
 npm start
 ```
 
-### 5. Access the Application
+### 5. Uygulamaya Erişim
 - Frontend: `http://localhost:8084`
-- Backend API: `https://api.schkoll.com.tr` (or `http://localhost:8082` locally)
-- Swagger UI (API documentation): `http://localhost:8082/swagger-ui.html`
+- Backend API: `https://api.schkoll.com.tr` (yerel olarak `http://localhost:8082`)
+- Swagger UI (API dokümantasyonu): `http://localhost:8082/swagger-ui.html`
 
-## Key Features
-- **Authentication**: Supports JWT-based authentication and Google OAuth2.
-- **Database**: Uses PostgreSQL with JPA/Hibernate for data persistence.
-- **Caching**: Redis for session management and caching.
-- **Email Notifications**: Configured with SMTP for sending emails.
-- **Meeting Integration**: BigBlueButton for video conferencing with a maximum of 50 participants and 60-minute duration.
-- **File Uploads**: Persistent storage for uploaded images at `/var/app/images`.
-- **API Documentation**: OpenAPI/Swagger for endpoint documentation.
+## Temel Özellikler
+- **Kimlik Doğrulama**: JWT tabanlı kimlik doğrulama ve Google OAuth2 desteği.
+- **Veritabanı**: JPA/Hibernate ile PostgreSQL kullanımı.
+- **Önbellekleme**: Oturum yönetimi ve önbellekleme için Redis.
+- **E-posta Bildirimleri**: E-posta gönderimi için SMTP yapılandırması.
+- **Toplantı Entegrasyonu**: En fazla 50 katılımcı ve 60 dakika süreli video konferanslar için BigBlueButton.
+- **Dosya Yüklemeleri**: Yüklenen görseller için `/var/app/images` dizininde kalıcı depolama.
+- **API Dokümantasyonu**: Endpoint dokümantasyonu için OpenAPI/Swagger.
 
-## Dependencies
-The backend is built with Spring Boot and includes the following key dependencies (see `pom.xml`):
-- `spring-boot-starter-web`: For RESTful APIs.
-- `spring-boot-starter-data-jpa`: For database operations.
-- `spring-boot-starter-security`: For JWT and OAuth2 authentication.
-- `spring-boot-starter-data-redis`: For Redis caching.
-- `spring-boot-starter-mail`: For email functionality.
-- `springdoc-openapi-starter-webmvc-ui`: For Swagger UI.
-- `postgresql`: PostgreSQL driver.
-- `jjwt`: For JWT handling.
-- `lombok`: For reducing boilerplate code.
+## Bağımlılıklar
+Backend, Spring Boot ile geliştirilmiştir ve aşağıdaki temel bağımlılıkları içerir (bkz. `pom.xml`):
+- `spring-boot-starter-web`: RESTful API'ler için.
+- `spring-boot-starter-data-jpa`: Veritabanı işlemleri için.
+- `spring-boot-starter-security`: JWT ve OAuth2 kimlik doğrulaması için.
+- `spring-boot-starter-data-redis`: Redis önbellekleme için.
+- `spring-boot-starter-mail`: E-posta işlevselliği için.
+- `springdoc-openapi-starter-webmvc-ui`: Swagger UI için.
+- `postgresql`: PostgreSQL sürücüsü.
+- `jjwt`: JWT işlemleri için.
+- `lombok`: Boilerplate kodu azaltmak için.
 
-## Docker Configuration
-- **Networks**: Uses `app-network` (bridge) and `npm_network` (external) for service communication.
-- **Volumes**:
-  - `postgres_data`: Persistent PostgreSQL data.
-  - `redis_data`: Persistent Redis data.
-  - `images_data`: Persistent storage for uploaded images.
-- **Health Checks**:
-  - PostgreSQL: Checks database readiness with `pg_isready`.
-  - Redis: Verifies connectivity with `redis-cli ping`.
+## Docker Yapılandırması
+- **Ağlar**: Servis iletişimi için `app-network` (bridge) ve `npm_network` (harici) kullanılır.
+- **Birimler (Volumes)**:
+  - `postgres_data`: PostgreSQL verileri için kalıcı depolama.
+  - `redis_data`: Redis verileri için kalıcı depolama.
+  - `images_data`: Yüklenen görseller için kalıcı depolama.
+- **Sağlık Kontrolleri**:
+  - PostgreSQL: Veritabanı hazır olup olmadığını `pg_isready` ile kontrol eder.
+  - Redis: Bağlantıyı `redis-cli ping` ile doğrular.
 
-## Environment Variables
-Key environment variables for the backend (`app` service):
-- `SPRING_DATASOURCE_URL`: JDBC URL for PostgreSQL.
-- `SPRING_REDIS_HOST`: Redis host.
-- `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-ID`: Google OAuth2 client ID.
-- `SPRING_MAIL_HOST`: SMTP server for email.
-- `BBB_SERVER_URL`: BigBlueButton server URL.
-- `APP_UPLOAD_DIR`: Directory for image uploads.
+## Ortam Değişkenleri
+Backend (`app` servisi) için önemli ortam değişkenleri:
+- `SPRING_DATASOURCE_URL`: PostgreSQL için JDBC URL'si.
+- `SPRING_REDIS_HOST`: Redis sunucusu.
+- `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-ID`: Google OAuth2 istemci kimliği.
+- `SPRING_MAIL_HOST`: E-posta için SMTP sunucusu.
+- `BBB_SERVER_URL`: BigBlueButton sunucu URL'si.
+- `APP_UPLOAD_DIR`: Görsel yükleme dizini.
 
-## Troubleshooting
-- **Database Connection Issues**: Ensure PostgreSQL is running and accessible. Check `SPRING_DATASOURCE_URL`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`.
-- **Redis Connection Issues**: Verify Redis is running and the `SPRING_REDIS_HOST` and `SPRING_REDIS_PORT` are correct.
-- **OAuth2 Errors**: Confirm Google OAuth2 credentials and redirect URI.
-- **Email Issues**: Validate SMTP credentials and ensure `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` and `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` are set correctly.
-- **Docker Issues**: Check Docker logs with `docker-compose logs` for errors.
+## Sorun Giderme
+- **Veritabanı Bağlantı Sorunları**: PostgreSQL'in çalıştığından ve erişilebilir olduğundan emin olun. `SPRING_DATASOURCE_URL`, `POSTGRES_USER` ve `POSTGRES_PASSWORD` değişkenlerini kontrol edin.
+- **Redis Bağlantı Sorunları**: Redis'in çalıştığını ve `SPRING_REDIS_HOST` ile `SPRING_REDIS_PORT` değişkenlerinin doğru olduğunu doğrulayın.
+- **OAuth2 Hataları**: Google OAuth2 kimlik bilgilerini ve yönlendirme URL'sini kontrol edin.
+- **E-posta Sorunları**: SMTP kimlik bilgilerini doğrulayın ve `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` ile `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` ayarlarının doğru olduğundan emin olun.
+- **Docker Sorunları**: Hatalar için `docker-compose logs` komutuyla logları kontrol edin.
 
-## Contributing
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feature/your-feature`).
-3. Commit your changes (`git commit -m 'Add your feature'`).
-4. Push to the branch (`git push origin feature/your-feature`).
-5. Open a pull request.
+## Katkıda Bulunma
+1. Depoyu fork edin.
+2. Özellik dalı oluşturun (`git checkout -b özellik/özelliğiniz`).
+3. Değişikliklerinizi commit edin (`git commit -m 'Özelliğinizi ekleyin'`).
+4. Dalı itin (`git push origin özellik/özelliğiniz`).
+5. Pull request açın.
 
-## License
-This project is licensed under the MIT License.
+## Lisans
+Bu proje MIT Lisansı ile lisanslanmıştır.
