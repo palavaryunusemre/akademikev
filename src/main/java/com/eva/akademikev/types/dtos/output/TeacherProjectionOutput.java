@@ -18,4 +18,5 @@ public interface TeacherProjectionOutput {
     String getLastName();
     Long getStudentCount();
     Long getClassCount();
+    String getVideoUrl();
 }

@@ -105,6 +105,7 @@ public class User implements UserDetails {
     private String phoneNumber;
 
     private String address;
+    private String videoUrl;
 
     @ManyToOne
     @JoinColumn(name = "reference",nullable = true)

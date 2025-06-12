@@ -163,7 +163,8 @@ public class TeacherManager implements TeacherService {
                                             first.getEmail(),
                                             first.getFirstName(),
                                             first.getLastName(),
-                                            studentTeacherDao.findByUserTeacherId(first.getTeacherId()).size()
+                                            studentTeacherDao.findByUserTeacherId(first.getTeacherId()).size(),
+                                            first.getVideoUrl()
                                     );
                                 }
                         )
@@ -171,7 +172,6 @@ public class TeacherManager implements TeacherService {
                 .values()
                 .stream()
                 .collect(Collectors.toList());
-
         return new DataResult<>(records, true, 200);
     }
     @Override
@@ -215,7 +215,8 @@ public class TeacherManager implements TeacherService {
                         teacher.getQuestionCount(),
                         teacher.getLessonName(),
                         teacher.getStudentCount(),
-                        teacher.getClassCount()
+                        teacher.getClassCount(),
+                        teacher.getVideoUrl()
                 ))
                 .collect(Collectors.toList());
 
@@ -528,6 +529,16 @@ public class TeacherManager implements TeacherService {
 
         }
         return new Result<>(true,200,"Sınav atama başarılı.");
+    }
+    @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
+    @Override
+    public Result<String> setVideoUrl(SetVideoUrlRequest request) {
+        Optional<User> user = userDao.findById(request.getTeacherId());
+        if(user.isEmpty())
+            return new Result<>(false,5005,"Geçersiz öğretmen!");
+        user.get().setVideoUrl(request.getUrl());
+        userDao.save(user.get());
+        return new Result<>(true,200);
     }
     private Result<String> validateExamSubExam(Integer subExamId, UUID teacherId) {
         if (teacherLessonDao.findBySubExamAndTeacher(subExamId, teacherId) == null) {

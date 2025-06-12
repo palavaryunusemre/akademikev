@@ -1,5 +1,6 @@
 package com.eva.akademikev.services.abstracts;
 
+import com.eva.akademikev.entities.concretes.User;
 import com.eva.akademikev.enums.CouponType;
 import com.eva.akademikev.types.dtos.output.MeetingNotificationOutput;
 import com.eva.akademikev.types.request.MeetingDateUpdateRequest;
@@ -15,4 +16,5 @@ public interface EmailService {
     void sendTeacherRecourse(String email, String firstName, String lastName, String phoneNumber);
     void sendCouponCode(String to, String userName, String couponCode, CouponType couponType);
     void sendNewSubscriptionNotification(String to, String userName, String className);
+    void sendCourseRequest(User user, String exam, String note);
 }

@@ -1,5 +1,6 @@
 package com.eva.akademikev.services.concretes;
 
+import com.eva.akademikev.entities.concretes.User;
 import com.eva.akademikev.enums.CouponType;
 import com.eva.akademikev.services.abstracts.EmailService;
 import com.eva.akademikev.types.dtos.output.MeetingNotificationOutput;
@@ -175,7 +176,6 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendTeacherRecourse(String email, String firstName, String lastName, String phoneNumber) {
-
         String from = "info@akademikev.com";
         SimpleMailMessage teacherMessage = new SimpleMailMessage();
         teacherMessage.setFrom(from);
@@ -229,5 +229,24 @@ public class EmailServiceImpl implements EmailService {
         helper.setText(emailContent, true);
 
         emailSender.send(message);
+    }
+
+    @Override
+    public void sendCourseRequest(User user, String exam, String note) {
+        String from = "info@akademikev.com";
+        SimpleMailMessage teacherMessage = new SimpleMailMessage();
+        teacherMessage.setFrom(from);
+        teacherMessage.setTo("admin@example.com");
+        teacherMessage.setSubject("Kurs talebi bildirimi");
+        teacherMessage.setText(String.format("""
+                Talepte bulunan öğrenci bilgileri:
+                
+                E-mail adresi: %s
+                Ad Soyad: %s
+                Telefon Numarası: %s
+                Sınav: %s
+                Öğrencinin Notu: %s
+        """,user.getEmail(),user.getFirstName()+" "+user.getLastName(),user.getPhoneNumber(),exam,note));
+        emailSender.send(teacherMessage);
     }
 }

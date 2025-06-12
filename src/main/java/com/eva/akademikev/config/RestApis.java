@@ -147,4 +147,5 @@ public class RestApis {
     public static final String STUDENT_GET_ALL_TESTS = "/getAllTest";
     public static final String GET_ALL_TEST_SCORES = "/getAllTestScores";
     public static final String CHECK_TEST_RESULTS = "/checkTestResult";
+    public static final String SET_VIDEO_URL = "/setVideoUrl";
 }

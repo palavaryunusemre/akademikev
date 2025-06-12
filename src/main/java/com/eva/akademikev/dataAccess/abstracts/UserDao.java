@@ -79,7 +79,8 @@ public interface UserDao extends JpaRepository<User, UUID> {
             "u.identity_number," +
             "u.email," +
             "u.first_name," +
-            "u.last_name " +
+            "u.last_name, " +
+            "u.video_url "+
             "FROM users u " +
             "JOIN teacher_lessons tl ON tl.teacher_id = u.id " +
             "JOIN lesson_exam le ON tl.lesson_exam_id = le.id " +
@@ -91,7 +92,7 @@ public interface UserDao extends JpaRepository<User, UUID> {
             "LEFT JOIN bank_information bi ON u.id = bi.users "+
             "WHERE u.super_activate = true " +
             "AND u.role = 'TEACHER' " +
-            "GROUP BY u.id, u.nick_name, u.picture_url, e.name, bi.iban, u.phone_number,u.identity_number,u.email, u.first_name, u.last_name ",
+            "GROUP BY u.id, u.nick_name, u.picture_url, e.name, bi.iban, u.phone_number,u.identity_number,u.email, u.first_name, u.last_name, u.video_url ",
             nativeQuery = true)
     List<TeacherProjectionOutput> getAllTeachers();
 
@@ -118,7 +119,8 @@ public interface UserDao extends JpaRepository<User, UUID> {
          WHERE tl2.teacher_id = u.id
          LIMIT 1) as lessonName,
          COUNT(DISTINCT st.id) as studentCount,
-         COUNT(DISTINCT CASE WHEN c.new_subscriptions = true THEN c.id END) as classCount
+         COUNT(DISTINCT CASE WHEN c.new_subscriptions = true THEN c.id END) as classCount,
+         u.video_url as videoUrl
     FROM users u 
     JOIN teacher_lessons tl ON tl.teacher_id = u.id 
     JOIN lesson_exam le ON tl.lesson_exam_id = le.id 
@@ -151,7 +153,7 @@ public interface UserDao extends JpaRepository<User, UUID> {
                             AND s.status = true
                         )
     )
-    GROUP BY u.id, u.nick_name, u.picture_url
+    GROUP BY u.id, u.nick_name, u.picture_url, u.video_url
     ORDER BY CAST(u.nick_name AS VARCHAR)
     LIMIT :size OFFSET :offset
     """, nativeQuery = true)

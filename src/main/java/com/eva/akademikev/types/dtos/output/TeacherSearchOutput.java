@@ -22,4 +22,5 @@ public class TeacherSearchOutput {
     private String lessonName;
     private Long studentCount;
     private Long classCount;
+    private String videoUrl;
 }

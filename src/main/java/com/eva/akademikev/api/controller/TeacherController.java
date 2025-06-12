@@ -120,4 +120,8 @@ public class TeacherController {
     public ResponseEntity<Result<String>> assignLesson(@Valid @RequestBody AddLessonInput request){
         return ResponseEntity.ok(this.teacherService.assignLesson(request));
     }
+    @PostMapping(SET_VIDEO_URL)
+    public ResponseEntity<Result<String>> setVideoUrl(@Valid @RequestBody SetVideoUrlRequest request){
+        return ResponseEntity.ok(this.teacherService.setVideoUrl(request));
+    }
 }
