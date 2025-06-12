@@ -126,7 +126,7 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ## Güncelleme Notları
 
 ### v1.0.4
-- Admin panelde eğitmenler menüsünden, eğitmenler için video eklenebilir ve düzenlenebilir.
-- Öğrenci, dashboard ve eğitmen ara sayfalarında eğitmen resminin sol alt tarafında eğitmenin tanıtım videolarına erişebilir.
+- Eğitmenlerin tanıtım videosu eklenmesi ve düzenlenmesi için `/setVideoUrl` api'si eklendi.
+- `/getAllTeacher` ve `/searchTeachers` apilerinin dönüş değerini `videoUrl` eklendi.
 - Öğrenci kurs talebi oluşturduğunda `admin@example.com` email adresine mail gönderilmektedir.
 
