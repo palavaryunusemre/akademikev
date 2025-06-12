@@ -127,6 +127,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.0.4
 - Eğitmenlerin tanıtım videosu eklenmesi ve düzenlenmesi için `/setVideoUrl` api'si eklendi.
-- `/getAllTeacher` ve `/searchTeachers` apilerinin dönüş değerini `videoUrl` eklendi.
+- `/getAllTeacher` ve `/searchTeachers` apilerinin response içerisine `videoUrl` satırı eklendi.
 - Öğrenci kurs talebi oluşturduğunda `admin@example.com` email adresine mail gönderilmektedir.
 
