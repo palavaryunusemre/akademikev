@@ -1,52 +1,124 @@
-# Question World Uygulaması Deploy Bilgileri
+# Akademikev Projesi
 
-## Docker Image
-- Repository: yunusemrepalavar/questionworld:v0.1
-- Tag: v0.1
-- Pull Command: docker pull yunusemrepalavar/questionworld:v0.1
+## Genel Bakış
+Akademikev, Docker kullanılarak Ubuntu sunucusunda dağıtılan Spring Boot tabanlı bir Java uygulamasıdır. Frontend ve backend bileşenlerinden oluşur ve Docker Compose ile düzenlenmiştir. PostgreSQL ve Redis bağımlılıkları bulunur. Uygulama, JWT kimlik doğrulaması, Google ile OAuth2, e-posta bildirimleri ve BigBlueButton ile toplantı entegrasyonu gibi özellikleri destekler.
 
-## Uygulama Bilgileri
-- Spring Boot Uygulaması
-- Uygulama Adı: questionWorld
+## Proje Yapısı
+- **Backend**: API isteklerini, kimlik doğrulamasını ve veri kalıcılığını yöneten Spring Boot uygulaması.
+- **Frontend**: Backend API ile etkileşimde bulunan React tabanlı uygulama.
+- **Veritabanı**: İlişkisel veri depolama için PostgreSQL.
+- **Önbellek**: Oturum yönetimi ve önbellekleme için Redis.
+- **Docker**: Docker Compose ile konteynerleştirilmiş dağıtım.
+
+## Ön Koşullar
+- Ubuntu sunucusunda Docker ve Docker Compose kurulu olmalı.
+- Backend geliştirme için Java 17.
+- Backend derleme için Maven.
+- PostgreSQL veritabanı ve Redis örneğine erişim.
+- E-posta işlevselliği için SMTP sunucu kimlik bilgileri.
+- Kimlik doğrulama için Google OAuth2 kimlik bilgileri.
+- Toplantı entegrasyonu için BigBlueButton sunucu URL'si ve gizli anahtarı.
+
+## Kurulum Talimatları
+
+### 1. Depoyu Klonlayın
+```bash
+git clone https://github.com/palavaryunusemre/akademikev
+cd akademikev
+```
+
+### 2. Ortam Ayarlarını Yapılandırın
+Hassas veriler için `docker-compose.yml` dosyasında veya bir `.env` dosyasında aşağıdaki ortam değişkenlerini ayarlayın:
+- Veritabanı kimlik bilgileri (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`).
+- JWT gizli anahtarı (`JWT_SECRET_KEY`).
+- Google OAuth2 istemci kimliği ve gizli anahtarı (`SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-ID`, `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-SECRET`).
+- SMTP sunucu bilgileri (`SPRING_MAIL_HOST`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`).
+- BigBlueButton sunucu URL'si ve gizli anahtarı (`BBB_SERVER_URL`, `BBB_SERVER_SECRET`).
+- Ödeme ağ geçidi kimlik bilgileri (`MERCHANT_ID`, `MERCHANT_KEY`, `MERCHANT_SALT`).
+
+### 3. Docker Compose Kurulumu
+`docker-compose.yml` dosyası aşağıdaki servisleri tanımlar:
+- **frontend**: `yunusemrepalavar/akademikev-front:v1.0.4` görüntüsünden oluşturulan React uygulaması, 8084 portunda çalışır.
+- **app**: `yunusemrepalavar/akademikev-backend:v1.0.3` görüntüsünden oluşturulan Spring Boot backend, 8082 portunda çalışır.
+- **postgres**: Kalıcı depolamaya sahip PostgreSQL veritabanı.
+- **redis**: Önbellekleme için Redis örneği.
+
+Servisleri başlatmak için:
+```bash
+docker-compose up -d
+```
+
+Servisleri durdurmak için:
+```bash
+docker-compose down
+```
+
+### 4. Yerel Olarak Derleme ve Çalıştırma (İsteğe Bağlı)
+Projeyi yerel olarak derlemek isterseniz:
+
+#### Backend
+```bash
+cd backend
+mvn clean install
+mvn spring-boot:run
+```
+
+#### Frontend
+```bash
+cd frontend
+npm install
+npm start
+```
+
+### 5. Uygulamaya Erişim
+- Frontend: `http://localhost:8084`
+- Backend API: `https://api.schkoll.com.tr` (yerel olarak `http://localhost:8082`)
+- Swagger UI (API dokümantasyonu): `http://localhost:8082/swagger-ui.html`
+
+## Temel Özellikler
+- **Kimlik Doğrulama**: JWT tabanlı kimlik doğrulama ve Google OAuth2 desteği.
+- **Veritabanı**: JPA/Hibernate ile PostgreSQL kullanımı.
+- **Önbellekleme**: Oturum yönetimi ve önbellekleme için Redis.
+- **E-posta Bildirimleri**: E-posta gönderimi için SMTP yapılandırması.
+- **Toplantı Entegrasyonu**: En fazla 50 katılımcı ve 60 dakika süreli video konferanslar için BigBlueButton.
+- **Dosya Yüklemeleri**: Yüklenen görseller için `/var/app/images` dizininde kalıcı depolama.
+- **API Dokümantasyonu**: Endpoint dokümantasyonu için OpenAPI/Swagger.
 
 ## Bağımlılıklar
+Backend, Spring Boot ile geliştirilmiştir ve aşağıdaki temel bağımlılıkları içerir (bkz. `pom.xml`):
+- `spring-boot-starter-web`: RESTful API'ler için.
+- `spring-boot-starter-data-jpa`: Veritabanı işlemleri için.
+- `spring-boot-starter-security`: JWT ve OAuth2 kimlik doğrulaması için.
+- `spring-boot-starter-data-redis`: Redis önbellekleme için.
+- `spring-boot-starter-mail`: E-posta işlevselliği için.
+- `springdoc-openapi-starter-webmvc-ui`: Swagger UI için.
+- `postgresql`: PostgreSQL sürücüsü.
+- `jjwt`: JWT işlemleri için.
+- `lombok`: Boilerplate kodu azaltmak için.
 
-### PostgreSQL Database
-- Port: 5432
-- Database Adı: QuestionWorld
-- Kullanıcı Adı: postgres
-- Dialect: PostgreSQL
-- DDL Auto: update
-- Show SQL: false
+## Docker Yapılandırması
+- **Ağlar**: Servis iletişimi için `app-network` (bridge) ve `npm_network` (harici) kullanılır.
+- **Birimler (Volumes)**:
+  - `postgres_data`: PostgreSQL verileri için kalıcı depolama.
+  - `redis_data`: Redis verileri için kalıcı depolama.
+  - `images_data`: Yüklenen görseller için kalıcı depolama.
+- **Sağlık Kontrolleri**:
+  - PostgreSQL: Veritabanı hazır olup olmadığını `pg_isready` ile kontrol eder.
+  - Redis: Bağlantıyı `redis-cli ping` ile doğrular.
 
-### Redis
-- Port: 6379
+## Ortam Değişkenleri
+Backend (`app` servisi) için önemli ortam değişkenleri:
+- `SPRING_DATASOURCE_URL`: PostgreSQL için JDBC URL'si.
+- `SPRING_REDIS_HOST`: Redis sunucusu.
+- `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT-ID`: Google OAuth2 istemci kimliği.
+- `SPRING_MAIL_HOST`: E-posta için SMTP sunucusu.
+- `BBB_SERVER_URL`: BigBlueButton sunucu URL'si.
+- `APP_UPLOAD_DIR`: Görsel yükleme dizini.
 
-## Environment Variables
-| Variable       | Açıklama                     | Değer                                                              |
-|----------------|------------------------------|--------------------------------------------------------------------|
-| DB_PASSWORD    | PostgreSQL database şifresi  | REDACTED_DB_PASSWORD                                                              |
-| JWT_SECRET_KEY | JWT token için secret key    | REDACTED_JWT_SECRET   |
+## Sorun Giderme
+- **Veritabanı Bağlantı Sorunları**: PostgreSQL'in çalıştığından ve erişilebilir olduğundan emin olun. `SPRING_DATASOURCE_URL`, `POSTGRES_USER` ve `POSTGRES_PASSWORD` değişkenlerini kontrol edin.
+- **Redis Bağlantı Sorunları**: Redis'in çalıştığını ve `SPRING_REDIS_HOST` ile `SPRING_REDIS_PORT` değişkenlerinin doğru olduğunu doğrulayın.
+- **OAuth2 Hataları**: Google OAuth2 kimlik bilgilerini ve yönlendirme URL'sini kontrol edin.
+- **E-posta Sorunları**: SMTP kimlik bilgilerini doğrulayın ve `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` ile `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` ayarlarının doğru olduğundan emin olun.
+- **Docker Sorunları**: Hatalar için `docker-compose logs` komutuyla logları kontrol edin.
 
-## Resource İhtiyaçları (önerilen)
-- Min CPU: 1 core
-- Min RAM: 1GB
-- Disk: 2GB
-
-## Bağlantı Gereksinimleri
-1. PostgreSQL Database:
-   - Service connection string: jdbc:postgresql://[HOST]:5432/QuestionWorld
-   - Database migration: Hibernate auto-update
-
-2. Redis Cache:
-   - Host: [REDIS_HOST]
-   - Port: 6379
-
-## Logging
-- Default Spring Boot logging yapılandırması
-- Log seviyeleri: INFO, ERROR, WARN, DEBUG
-
-## Notlar
-- PostgreSQL ve Redis servislerinin uygulama başlamadan önce ayakta olması gerekiyor
-- Database schema'sı Hibernate tarafından otomatik oluşturulacak (ddl-auto: update)
-- JWT authentication kullanıldığı için secret key'in güvenli bir şekilde saklanması önemli
