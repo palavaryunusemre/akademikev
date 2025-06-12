@@ -122,3 +122,11 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - **E-posta Sorunları**: SMTP kimlik bilgilerini doğrulayın ve `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` ile `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` ayarlarının doğru olduğundan emin olun.
 - **Docker Sorunları**: Hatalar için `docker-compose logs` komutuyla logları kontrol edin.
 
+
+## Güncelleme Notları
+
+### v1.0.4
+- Admin panelde eğitmenler menüsünden, eğitmenler için video eklenebilir ve düzenlenebilir.
+- Öğrenci, dashboard ve eğitmen ara sayfalarında eğitmen resminin sol alt tarafında eğitmenin tanıtım videolarına erişebilir.
+- Öğrenci kurs talebi oluşturduğunda `admin@example.com` email adresine mail gönderilmektedir.
+
