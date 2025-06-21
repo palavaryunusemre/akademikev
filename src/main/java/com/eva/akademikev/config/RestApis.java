@@ -148,4 +148,10 @@ public class RestApis {
     public static final String GET_ALL_TEST_SCORES = "/getAllTestScores";
     public static final String CHECK_TEST_RESULTS = "/checkTestResult";
     public static final String SET_VIDEO_URL = "/setVideoUrl";
+    public static final String RECORDS = "/records";
+    public static final String RECORD_PROXY = "/record-proxy";
+    public static final String EDUCATION_PACKAGE= MAIN + "/educationPackage";
+    public static final String CREATE_EDUCATION_PACKAGE = "/create";
+    public static final String UPDATE_EDUCATION_PACKAGE = "/update";
+    public static final String GET_EDUCATION_PACKAGE = "/get";
 }

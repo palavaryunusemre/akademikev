@@ -33,18 +33,23 @@ public class ActivateSubscriptionService {
     private final ShoppingCartDao shoppingCartDao;
     private final StudentCouponDao studentCouponDao;
     private final EmailService emailService;
+    private final EducationPackageDao educationPackageDao;
+    private final EducationPackageSubscriptionDao educationPackageSubscriptionDao;
 
-    public void activateSubscription(UUID studentId, ProductInput productInput, String merchantOid) {
-        if(productInput.getClasses() != null){
-            activateClassesSubscription(productInput,studentId);
-        } else if(productInput.getMockExam() != null){
-            activateMockExamSubscription(productInput,studentId);
+    public void activateSubscription(UUID studentId, ShoppingCart shoppingCart, String merchantOid) {
+        if (shoppingCart.getClasses() != null) {
+            activateClassesSubscription(shoppingCart, studentId);
+        } else if (shoppingCart.getMockExam() != null) {
+            activateMockExamSubscription(shoppingCart, studentId);
+        } else if (shoppingCart.getEducationPackage() != null) {
+            activateEducationPackageSubscription(shoppingCart, studentId);
         }
-        setShoppingCart(studentId,productInput,merchantOid);
+        setShoppingCart(studentId, shoppingCart, merchantOid);
     }
+
     @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
-    private void activateClassesSubscription(ProductInput productInput, UUID studentId){
-        Classes classes = classesDao.findById(productInput.getClasses()).get();
+    private void activateClassesSubscription(ShoppingCart shoppingCart, UUID studentId) {
+        Classes classes = shoppingCart.getClasses();
         UUID teacherId = classes.getUser().getId();
         User student = userDao.getUserById(studentId);
         Optional<SubscriptionType> subscriptionType = subscriptionTypeDao.findByClassType(classes.getClassType());
@@ -69,7 +74,7 @@ public class ActivateSubscriptionService {
 
         if (ClassType.INDIVIDUAL.equals(classes.getClassType())) {
             StudentNotes studentNotes = StudentNotes.builder()
-                    .notes(productInput.getNotes())
+                    .notes(shoppingCart.getNotes())
                     .classes(classes)
                     .users(student)
                     .status(false)
@@ -87,39 +92,47 @@ public class ActivateSubscriptionService {
             classesDao.save(classes);
         }
     }
-    private void activateMockExamSubscription(ProductInput productInput, UUID studentId){
+
+    private void activateMockExamSubscription(ShoppingCart shoppingCart, UUID studentId) {
         StudentMockExam studentMockExam = StudentMockExam.builder()
-                .mockExam(mockExamDao.findById(productInput.getMockExam()).get())
+                .mockExam(shoppingCart.getMockExam())
                 .users(userDao.findById(studentId).get())
                 .build();
         studentMockExamDao.save(studentMockExam);
     }
-    private void setShoppingCart(UUID studentId, ProductInput productInput, String merchantOid){
-        if(productInput.getClasses() != null){
-            Optional<ShoppingCart> shoppingCart = shoppingCartDao.findByUsersIdAndClassesId(studentId, productInput.getClasses());
-            if(shoppingCart.isPresent()){
-                shoppingCart.get().setStatus(false);
-                shoppingCart.get().setMerchantOid(merchantOid);
-                shoppingCartDao.save(shoppingCart.get());
-                if(shoppingCart.get().getCoupons() != null){
-                    StudentCoupon studentCoupon = studentCouponDao.findByCouponCode(shoppingCart.get().getCoupons().getCouponCode()).get();
-                    studentCoupon.setStatus(true);
-                    studentCouponDao.save(studentCoupon);
-                }
+
+    private void activateEducationPackageSubscription(ShoppingCart shoppingCart, UUID studentId) {
+        EducationPackageSubscription educationPackageSubscription = EducationPackageSubscription.builder()
+                .educationPackage(shoppingCart.getEducationPackage())
+                .users(userDao.findById(studentId).get())
+                .build();
+        educationPackageSubscriptionDao.save(educationPackageSubscription);
+    }
+
+    private void setShoppingCart(UUID studentId, ShoppingCart shoppingCart, String merchantOid) {
+        if (shoppingCart.getClasses() != null) {
+            shoppingCart.setStatus(false);
+            shoppingCart.setMerchantOid(merchantOid);
+            shoppingCartDao.save(shoppingCart);
+            if (shoppingCart.getCoupons() != null) {
+                StudentCoupon studentCoupon = studentCouponDao.findByCouponCode(shoppingCart.getCoupons().getCouponCode()).get();
+                studentCoupon.setStatus(true);
+                studentCouponDao.save(studentCoupon);
             }
-            Optional<Classes> classes = classesDao.findById(productInput.getClasses());
+            Optional<Classes> classes = classesDao.findById(shoppingCart.getClasses().getId());
             classes.ifPresent(value -> emailService.sendNewSubscriptionNotification(
                     value.getUser().getEmail(),
                     value.getUser().getFirstName() + " " + value.getUser().getLastName(),
                     value.getClassName()
             ));
-        } else if(productInput.getMockExam() != null){
-            Optional<ShoppingCart> shoppingCart = shoppingCartDao.findByUsersIdAndMockExamId(studentId,productInput.getMockExam());
-            if(shoppingCart.isPresent()){
-                shoppingCart.get().setStatus(false);
-                shoppingCart.get().setMerchantOid(merchantOid);
-                shoppingCartDao.save(shoppingCart.get());
-            }
+        } else if (shoppingCart.getMockExam() != null) {
+            shoppingCart.setStatus(false);
+            shoppingCart.setMerchantOid(merchantOid);
+            shoppingCartDao.save(shoppingCart);
+        } else if (shoppingCart.getEducationPackage() != null) {
+            shoppingCart.setStatus(false);
+            shoppingCart.setMerchantOid(merchantOid);
+            shoppingCartDao.save(shoppingCart);
         }
     }
 }

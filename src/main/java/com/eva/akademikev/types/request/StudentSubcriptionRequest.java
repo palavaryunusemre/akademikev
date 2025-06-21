@@ -21,7 +21,7 @@ public class StudentSubcriptionRequest {
     @EntityExists(entity = User.class, message = "Geçersiz öğrenci.")
     private UUID studentId;
     @Valid
-    private List<ProductInput> productInputs;
+    private List<Long> productInputs;
     @NotNull(message = "Geçersiz IP adresi")
     @NotBlank(message = "Geçersiz IP adresi")
     private String ipAddress;

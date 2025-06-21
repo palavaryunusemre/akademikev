@@ -75,7 +75,7 @@ bbb:
   duration: 60
   callback:
     secret: REDACTED_BBB_CALLBACK_SECRET
-
+  recordPassword: REDACTED_BBB_RECORD_PASSWORD
 app:
   oauth2:
     google:

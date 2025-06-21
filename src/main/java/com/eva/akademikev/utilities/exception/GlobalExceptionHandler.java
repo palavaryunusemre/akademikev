@@ -11,7 +11,10 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.xml.sax.SAXException;
 
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.xpath.XPathExpressionException;
 import java.io.IOException;
 import java.text.ParseException;
 import java.util.stream.Collectors;
@@ -56,5 +59,20 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> handleParseException(ParseException ex) {
         logger.error("handleParseException: "+ex.getMessage());
         return new ResponseEntity<>("Veri işleme hatası: Geçersiz veri formatı.", HttpStatus.BAD_REQUEST);
+    }
+    @ExceptionHandler(ParserConfigurationException.class)
+    public ResponseEntity<?> handleParserConfigurationException(ParserConfigurationException ex) {
+        logger.error("handleParserConfigurationException: " + ex.getMessage());
+        return new ResponseEntity<>( "XML yapılandırma hatası", HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+    @ExceptionHandler(SAXException.class)
+    public ResponseEntity<?> handleSAXException(SAXException ex) {
+        logger.error("handleSAXException: " + ex.getMessage());
+        return new ResponseEntity<>("XML ayrıştırma hatası", HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+    @ExceptionHandler(XPathExpressionException.class)
+    public ResponseEntity<?> handleXPathExpressionException(XPathExpressionException ex) {
+        logger.error("handleXPathExpressionException: " + ex.getMessage());
+        return new ResponseEntity<>("XPath ifade hatası", HttpStatus.BAD_REQUEST);
     }
 }

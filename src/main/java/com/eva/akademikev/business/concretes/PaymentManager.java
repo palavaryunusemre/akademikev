@@ -65,14 +65,12 @@ public class PaymentManager implements PaymentService {
     private final UserDao userDao;
     private final PaymentDao paymentDao;
     private final PaymentClassesDao paymentClassesDao;
-    private final ClassesDao classesDao;
     private final CouponService couponService;
     private final ActivateSubscriptionService activateSubscriptionService;
-    private final MockExamDao mockExamDao;
 
     @Override
     public Result<String> generatePaymentToken(StudentSubcriptionRequest request,
-                                               List<ProductInput> selectedClass,
+                                               List<ShoppingCart> selectedClass,
                                                double amount) {
         try {
             User user = userDao.getUserById(request.getStudentId());
@@ -104,7 +102,7 @@ public class PaymentManager implements PaymentService {
         }
         List<PaymentClasses> payment = paymentClassesDao.findByPaymentsMerchantOid(request.getMerchant_oid());
         UUID studentId = payment.get(0).getPayments().getUsers().getId();
-        if (payment == null) {
+        if (payment.isEmpty()) {
             return ResponseEntity.badRequest().body("Ödeme bulunamadı");
         }
         if (payment.get(0).getPayments().getStatus() == PaymentStatus.COMPLETED) {
@@ -114,12 +112,13 @@ public class PaymentManager implements PaymentService {
         if (request.getStatus().equals("success")) {
             payment.get(0).getPayments().setStatus(PaymentStatus.COMPLETED);
             for (PaymentClasses product : payment){
-                ProductInput productInput = ProductInput.builder()
-                        .classes(product.getClasses() != null ? product.getClasses().getId() : null)
-                        .mockExam(product.getMockExam() != null ? product.getMockExam().getId() : null)
+                ShoppingCart shoppingCart = ShoppingCart.builder()
+                        .classes(product.getClasses() != null ? product.getClasses() : null)
+                        .mockExam(product.getMockExam() != null ? product.getMockExam() : null)
+                        .educationPackage(product.getEducationPackage() != null ? product.getEducationPackage() : null)
                         .notes(product.getNotes())
                         .build();
-                activateSubscriptionService.activateSubscription(studentId, productInput,payment.get(0).getPayments().getMerchantOid());
+                activateSubscriptionService.activateSubscription(studentId, shoppingCart, payment.get(0).getPayments().getMerchantOid());
                 //setShoppingCart(studentId,productInput,payment.get(0).getPayments().getMerchantOid());
             }
             couponService.coupon(studentId);
@@ -224,7 +223,7 @@ public class PaymentManager implements PaymentService {
     }
     @Transactional
     private void savePaymentRecord(String merchantOid, double amount,
-                                   UUID studentId, List<ProductInput> productInputs) {
+                                   UUID studentId, List<ShoppingCart> shoppingCarts) {
         Payment payment = Payment.builder()
                 .merchantOid(merchantOid)
                 .amount(amount)
@@ -232,12 +231,13 @@ public class PaymentManager implements PaymentService {
                 .users(userDao.getUserById(studentId))
                 .build();
         paymentDao.saveAndFlush(payment);
-        for (ProductInput product : productInputs){
+        for (ShoppingCart product : shoppingCarts){
             PaymentClasses paymentClasses = PaymentClasses.builder()
                     .payments(payment)
-                    .classes(product.getClasses() != null ? classesDao.findById(product.getClasses()).get() : null)
-                    .mockExam(product.getMockExam() != null ? mockExamDao.findById(product.getMockExam()).get() : null)
+                    .classes(product.getClasses() != null ? product.getClasses() : null)
+                    .mockExam(product.getMockExam() != null ? product.getMockExam() : null)
                     .notes(product.getClasses() != null ? product.getNotes() : null)
+                    .educationPackage(product.getEducationPackage() != null ? product.getEducationPackage() : null)
                     .build();
             paymentClassesDao.saveAndFlush(paymentClasses);
         }

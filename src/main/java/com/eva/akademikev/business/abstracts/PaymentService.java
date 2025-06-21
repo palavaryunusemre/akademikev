@@ -1,5 +1,6 @@
 package com.eva.akademikev.business.abstracts;
 
+import com.eva.akademikev.entities.concretes.ShoppingCart;
 import com.eva.akademikev.types.dtos.input.ProductInput;
 import com.eva.akademikev.types.request.PaymentCallbackRequest;
 import com.eva.akademikev.types.request.StudentSubcriptionRequest;
@@ -9,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.List;
 
 public interface PaymentService {
-    Result<String> generatePaymentToken(StudentSubcriptionRequest request, List<ProductInput> productInputs, double amount) throws Exception;
+    Result<String> generatePaymentToken(StudentSubcriptionRequest request, List<ShoppingCart> productInputs, double amount) throws Exception;
     ResponseEntity<String> handlePaymentCallback(PaymentCallbackRequest request);
     Result<String> verifyPayment(String merchantOid);
 }

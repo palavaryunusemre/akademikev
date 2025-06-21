@@ -158,6 +158,8 @@ public class User implements UserDetails {
     private Set<StudentMockExam> studentMockExams;
     @OneToMany(mappedBy = "users")
     private Set<StudentGeneralScores> studentGeneralScores;
+    @OneToMany(mappedBy = "users")
+    private Set<EducationPackageSubscription> educationPackageSubscriptions;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

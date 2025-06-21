@@ -130,3 +130,10 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - `/getAllTeacher` ve `/searchTeachers` apilerinin dönüş değerini `videoUrl` eklendi.
 - Öğrenci kurs talebi oluşturduğunda `admin@example.com` email adresine mail gönderilmektedir.
 
+### v1.0.5
+- Toplantı saati güncellenirken toplantı yapılmış ise toplantı süresi sıfırlanmıyordu. Bu düzeltildi.
+- Eğitim paketleri için create, get, update api'leri eklendi.
+- Eğitim paketleri için sepet işlemleri eklendi.
+- Eğitim paketleri için satın alım işlemleri eklendi.
+- Ücretsiz eğitim içeri alınırken geçersiz token hatası giderildi.
+

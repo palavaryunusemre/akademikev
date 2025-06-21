@@ -28,6 +28,9 @@ public class ShoppingCart {
     @ManyToOne
     @JoinColumn(name = "mockExam")
     private MockExam mockExam;
+    @ManyToOne
+    @JoinColumn(name = "educationPackage")
+    private EducationPackage educationPackage;
     private boolean status;
     private String notes;
     private String merchantOid;

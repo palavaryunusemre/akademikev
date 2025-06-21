@@ -477,7 +477,6 @@ public class TeacherManager implements TeacherService {
     @Override
     @CacheEvict(value = {TEACHERS, SEARCH_TEACHER, LANDING_PAGE_TEACHERS}, allEntries = true)
     public Result<String> assignLesson(AddLessonInput request) {
-        System.out.println("first: "+LocalDateTime.now());
         Optional<User> user = userDao.findById(request.getTeacherId());
         HashSet<Integer> lessonIds = new HashSet<>();
         for (int lessonExamId : request.getLessonIds()) {
@@ -486,13 +485,11 @@ public class TeacherManager implements TeacherService {
         }
         if (lessonIds.size() != 1)
             return new Result<>(false, 5005, "Farklı sınavlardan aynı dersleri seçmeniz gerekmektedir.");
-        System.out.println("second: "+LocalDateTime.now());
         List<TeacherLesson> teacherLessons = teacherLessonDao.findAllByUserTeacherId(request.getTeacherId());
         if(!teacherLessons.isEmpty()){
             System.out.println("third-1: "+LocalDateTime.now());
             String existingLessonName = teacherLessons.iterator().next().getLessonExam().getLesson().getName();
             boolean isSameLesson = true;
-            System.out.println("third-2: "+LocalDateTime.now());
             for (int lessonExamId : request.getLessonIds()) {
                 LessonExam lessonExam = lessonExamDao.getById(lessonExamId);
                 int newLessonId = lessonExam.getLesson().getId();
@@ -513,7 +510,6 @@ public class TeacherManager implements TeacherService {
                         String.format("%s öğretmeni için sadece %s dersi için sınav atayabilirsiniz. Öğretmen oluştururken %s dersi için sınavlar atanmıştır",
                                 user.get().getNickName(), existingLessonName, existingLessonName));
             }
-            System.out.println("fourth: "+LocalDateTime.now());
             for (int lessonExamId : request.getLessonIds()) {
                 LessonExam lessonExam = lessonExamDao.getById(lessonExamId);
                 if (teacherLessonDao.control(request.getTeacherId(), lessonExamId) != null) {

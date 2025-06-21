@@ -14,5 +14,6 @@ import java.util.UUID;
 public class ProductInput {
     private Integer classes;
     private UUID mockExam;
+    private Long educationPackage;
     private String notes;
 }

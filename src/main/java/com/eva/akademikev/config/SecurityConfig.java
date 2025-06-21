@@ -46,10 +46,17 @@ public class SecurityConfig {
                                 PAYMENT + PAYMENT_CALLBACK + "**",
                                 TEACHER + GET_TEACHERS,
                                 AUTH + TEACHER_RECOURSE,
+                                EDUCATION_PACKAGE+GET_EDUCATION_PACKAGE,
                                 "images/**"
                         ).permitAll()
                         //.requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(ADMIN + "**", TEACHER + GET_PASSIVE_TEACHER, TEST + MOCK_EXAM_STATUS, TEST + MOCK_EXAM_NEW_SUBSCRIPTION, TEST + MOCK_EXAM_UPDATE).hasAnyAuthority("ADMIN")
+                        .requestMatchers(ADMIN + "**", TEACHER + GET_PASSIVE_TEACHER,
+                                TEST + MOCK_EXAM_STATUS,
+                                TEST + MOCK_EXAM_NEW_SUBSCRIPTION,
+                                TEST + MOCK_EXAM_UPDATE,
+                                EDUCATION_PACKAGE+CREATE_EDUCATION_PACKAGE,
+                                EDUCATION_PACKAGE+UPDATE_EDUCATION_PACKAGE
+                        ).hasAnyAuthority("ADMIN")
                         .requestMatchers(TEACHER + TEACHER_ACCOUNT_VISIBLE_UPDATE,
                                 TEACHER + GET_TEACHER_WEEKLY_CLASS,
                                 TEACHER + CREATE_CLASS,

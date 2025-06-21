@@ -23,12 +23,15 @@ public class PaymentClasses {
     @ManyToOne()
     @JoinColumn(name = "payments", nullable = false)
     private Payment payments;
-    @ManyToOne()
+    @ManyToOne
     @JoinColumn(name = "classes")
     private Classes classes;
-    @ManyToOne()
+    @ManyToOne
     @JoinColumn(name = "mockExam")
     private MockExam mockExam;
+    @ManyToOne
+    @JoinColumn(name = "educationPackage")
+    private EducationPackage educationPackage;
     private String notes;
     @CreationTimestamp
     @Column(updatable = false, name="created_at")

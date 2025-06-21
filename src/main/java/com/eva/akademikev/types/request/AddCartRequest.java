@@ -20,5 +20,6 @@ public class AddCartRequest {
     private UUID studentId;
     private Integer classId;
     private UUID mockExamId;
+    private Long educationPackageId;
     private String notes;
 }

@@ -45,6 +45,7 @@ public class ClassManager implements ClassService {
     private final PaymentReportDao paymentReportDao;
     private final PaymentReportClassesDao paymentReportClassesDao;
     private final TeacherLessonDao teacherLessonDao;
+    private final MeetingDao meetingDao;
     @Override
     public DataResult<List<TeacherClassOutput>> getTeacherClasses(TeacherClassRequest request) {
         List<TeacherClassOutput> responses = classesDao.getTeacherClasses(request.getTeacherId(), currentUserService.getCurrentUserId());
@@ -113,15 +114,16 @@ public class ClassManager implements ClassService {
         LocalDateTime oldDate = teacherClassTimes.getDate();
         teacherClassTimes.setDate(request.getDate());
         teacherClassTimeDao.save(teacherClassTimes);
-
         List<Subscription> subscriptions = subscriptionDao.findByClassesId(teacherClassTimes.getClasses().getId());
+        // Sınıfın son ders tarihi
         LocalDateTime lastClassDate = teacherClassTimeDao.findTopByClassesIdOrderByDateDesc(teacherClassTimes.getClasses().getId())
                 .map(TeacherClassTimes::getDate)
                 .orElse(LocalDateTime.now());
+        // Sınıfın ilk ders tarihi
         LocalDateTime firstClassDate = teacherClassTimeDao.findTopByClassesIdOrderByDateAsc(teacherClassTimes.getClasses().getId())
                 .map(TeacherClassTimes::getDate)
                 .orElse(LocalDateTime.now());
-
+        // Abonelik tarhilerinin güncellenmesi
         for (Subscription subscription : subscriptions) {
             LocalDateTime startDate = firstClassDate.minusDays(1);
             subscription.setStartDate(startDate);
@@ -130,8 +132,12 @@ public class ClassManager implements ClassService {
             subscription.setStatus(true);
             subscriptionDao.save(subscription);
         }
-
-
+        Optional<Meeting> meeting = meetingDao.findByTeacherClassTimesId(request.getTimeId());
+        if(meeting.isPresent()){
+            meeting.get().setDuration(0L);
+            meetingDao.save(meeting.get());
+        }
+        // Öğretmen bildirimi
         MeetingDateUpdateRequest meetingDateUpdateTeacherRequest = MeetingDateUpdateRequest.builder()
                 .className(teacherClassTimes.getClasses().getClassName())
                 .oldDate(oldDate)
@@ -140,7 +146,7 @@ public class ClassManager implements ClassService {
                 .userName(teacherClassTimes.getClasses().getUser().getFirstName() + " " + teacherClassTimes.getClasses().getUser().getLastName())
                 .build();
         emailService.sendLessonTimeUpdate(meetingDateUpdateTeacherRequest);
-
+        // Öğrenci bildirimi
         List<StudentTeacher> students = studentTeacherDao.findBySubscriptionClassesIdAndSubscriptionStatus(teacherClassTimes.getClasses().getId(), true);
         for (StudentTeacher student : students) {
             MeetingDateUpdateRequest meetingDateUpdateRequest = MeetingDateUpdateRequest.builder()
@@ -152,7 +158,6 @@ public class ClassManager implements ClassService {
                     .build();
             emailService.sendLessonTimeUpdate(meetingDateUpdateRequest);
         }
-
         return new Result<>(true, 200);
     }
     @Override

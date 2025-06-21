@@ -12,7 +12,7 @@ public class CurrentUserService {
     private final JwtService jwtService;
     private final HttpServletRequest request;
 
-    private String getToken() {
+    public String getToken() {
         // Önce SecurityContext'ten almayı dene
         String token = jwtService.getTokenFromContext();
         if (token != null) {

@@ -20,10 +20,10 @@ spring:
     type: redis
   datasource:
     url: jdbc:postgresql://postgres:5432/QuestionWorld #docker: jdbc:postgresql://postgres:5432/QuestionWorld localde: jdbc:postgresql://localhost:5432/QuestionWorld
-    username: postgres
+    username: redis
     password: ${DB_PASSWORD}
   redis:
-    host: redis
+    host: localhost
     port: 6379
     connect-timeout: 5000
     timeout: 5000
@@ -81,7 +81,7 @@ bbb:
   duration: 60
   callback:
     secret: ${BBB_CALLBACK_SECRET}
-
+  recordPassword: ${BBB_RECORD_PASSWORD}
 app:
   oauth2:
     google:

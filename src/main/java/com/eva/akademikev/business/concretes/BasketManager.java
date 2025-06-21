@@ -31,6 +31,8 @@ public class BasketManager implements BasketService {
     private final StudentMockExamDao studentMockExamDao;
     private final MockExamDao mockExamDao;
     private final StudentTeacherDao studentTeacherDao;
+    private final EducationPackageSubscriptionDao educationPackageSubscriptionDao;
+    private final EducationPackageDao educationPackageDao;
     @Override
     public DataResult<List<BasketOutput>> getItem(UUID id) {
         if (userDao.findById(id).isEmpty())
@@ -75,8 +77,11 @@ public class BasketManager implements BasketService {
                         lessonName = basket.getMockExam().getTargetArea();
                         price = basket.getMockExam().getPrice();
                         productId = basket.getMockExam().getId().toString();
+                    } else if(basket.getEducationPackage() != null){
+                        productName = basket.getEducationPackage().getPackageName();
+                        price = basket.getEducationPackage().getPrice();
+                        productId = String.valueOf(basket.getEducationPackage().getId());
                     }
-
                     return new BasketOutput(
                             basket.getId(),
                             nickName,
@@ -98,11 +103,12 @@ public class BasketManager implements BasketService {
     }
     @Override
     public Result<String> addItem(AddCartRequest request) {
-        System.out.println(request);
-        if(request.getClassId() != null && request.getMockExamId() == null){
+        if(request.getClassId() != null && request.getMockExamId() == null && request.getEducationPackageId() == null){
             return addClasses(request);
-        } else if(request.getMockExamId() != null && request.getClassId() == null){
+        } else if(request.getMockExamId() != null && request.getClassId() == null && request.getEducationPackageId() == null){
             return addMockExam(request);
+        } else if(request.getEducationPackageId() != null && request.getClassId() == null && request.getMockExamId()== null){
+            return addEducationPackage(request);
         }
         return new Result<>(false, 5005,"Ürün sepete eklenirken bir sorun oluştu.");
     }
@@ -198,5 +204,22 @@ public class BasketManager implements BasketService {
             return new Result<>(true,200);
         }
         return new Result<>(false,5005,"Geçersiz deneme sınavı.");
+    }
+    private Result<String> addEducationPackage(AddCartRequest request){
+        if(educationPackageSubscriptionDao.findByUsersIdAndEducationPackageId(currentUserService.getCurrentUserId(),request.getEducationPackageId()).isPresent())
+            return new Result<>(false,5005,"Bu eğitim paketi daha önce satın alınmıştır.");
+        if(shoppingCartDao.findByUsersIdAndEducationPackageId(currentUserService.getCurrentUserId(),request.getEducationPackageId()).isPresent())
+            return new Result<>(false,5005,"Bu eğitim paketi sepetinizde mevcut.");
+        Optional<EducationPackage> educationPackage = educationPackageDao.findById(request.getEducationPackageId());
+        if(educationPackage.isPresent()){
+            ShoppingCart shoppingCart = ShoppingCart.builder()
+                    .users(userDao.findById(request.getStudentId()).get())
+                    .educationPackage(educationPackage.get())
+                    .status(true)
+                    .build();
+            shoppingCartDao.save(shoppingCart);
+            return new Result<>(true,200);
+        }
+        return new Result<>(false,5005,"Geçersiz eğitim paketi.");
     }
 }

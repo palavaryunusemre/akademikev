@@ -59,6 +59,8 @@ public class StudentManager implements StudentService {
     private final StudentTestScoresDao studentTestScoresDao;
     private final StudentGeneralScoreDao studentGeneralScoreDao;
     private final MeetingDao meetingDao;
+    private final EducationPackageDao educationPackageDao;
+    private final EducationPackageSubscriptionDao educationPackageSubscriptionDao;
 
     @Override
     public DataResult<?> getRecommendExamId(GetUserRequest getUserRequest) {
@@ -74,39 +76,65 @@ public class StudentManager implements StudentService {
     }
     @Override
     public Result<?> subcription(StudentSubcriptionRequest request) {
-        List<ProductInput> productInputs = request.getProductInputs();
-        HashSet<ProductInput> hashControl = new HashSet<>(request.getProductInputs());
-        if (hashControl.size() != request.getProductInputs().size())
+        if (request.getProductInputs() == null || request.getProductInputs().isEmpty()) {
+            log.error("Product inputs are null or empty");
+            return new Result<>(false, 5005, "Ürün listesi boş veya geçersiz.");
+        }
+        HashSet<Long> hashControl = new HashSet<>(request.getProductInputs());
+        if (hashControl.size() != request.getProductInputs().size()) {
+            log.error("Duplicate product inputs detected: {}", request.getProductInputs());
             return new Result<>(false, 5005, "Bir ürünü yalnızca bir kez satın alabilirsiniz.");
+        }
+        List<ShoppingCart> shoppingCarts = new ArrayList<>();
         double totalAmount = 0;
-        for (ProductInput productInput : request.getProductInputs()) {
-            if(productInput.getClasses() != null){
-                Result<Double> result = subscriptionClasses(request.getStudentId(), productInput);
+
+        for (Long productInput : request.getProductInputs()) {
+            Optional<ShoppingCart> shoppingCart = shoppingCartDao.findById(productInput);
+            if (shoppingCart.isEmpty()) {
+                log.error("Invalid product ID: {}", productInput);
+                return new Result<>(false, 5005, "Geçersiz ürün: " + productInput);
+            }
+
+            ShoppingCart cartItem = shoppingCart.get();
+            shoppingCarts.add(cartItem);
+
+            if (cartItem.getClasses() != null) {
+                Result<Double> result = subscriptionClasses(request.getStudentId(), cartItem);
                 if (!result.isSuccess()) {
+                    log.error("Failed to subscribe to classes for product {}: {}", productInput, result.getMessage());
                     return result;
                 }
                 totalAmount += result.getAmount();
-            } else if(productInput.getMockExam() != null){
-                Result<Double> result = subscriptionMockExam(request.getStudentId(), productInput);
+            } else if (cartItem.getMockExam() != null) {
+                Result<Double> result = subscriptionMockExam(request.getStudentId(), cartItem);
                 if (!result.isSuccess()) {
+                    log.error("Failed to subscribe to mock exam for product {}: {}", productInput, result.getMessage());
+                    return result;
+                }
+                totalAmount += result.getAmount();
+            } else if (cartItem.getEducationPackage() != null) {
+                Result<Double> result = subscriptionEducationPackage(request.getStudentId(), cartItem);
+                if (!result.isSuccess()) {
+                    log.error("Failed to subscribe to education package for product {}: {}", productInput, result.getMessage());
                     return result;
                 }
                 totalAmount += result.getAmount();
             } else {
-                return new Result<>(false,5005,"Geçersiz ürün.");
+                log.error("Product {} has no valid associated entity (Classes, MockExam, or EducationPackage)", productInput);
+                return new Result<>(false, 5005, "Ürün için geçerli bir içerik bulunamadı: " + productInput);
             }
         }
         try {
             if (totalAmount == 0) {
-                for (ProductInput productInput : request.getProductInputs()) {
-                    activateSubscriptionService.activateSubscription(request.getStudentId(), productInput,"free");
+                for (ShoppingCart cartItem : shoppingCarts) {
+                    activateSubscriptionService.activateSubscription(request.getStudentId(), cartItem, "free");
                 }
-                return new Result<>(true, 200);
+                return new Result<>(true, 2000, "İşlem başarılı.");
             }
-            return paymentService.generatePaymentToken(request, productInputs, totalAmount);
+            return paymentService.generatePaymentToken(request, shoppingCarts, totalAmount);
         } catch (Exception e) {
-            log.error("Payment error: " + e.getMessage());
-            return new Result<>(false, 5005, e.getMessage());
+            log.error("Payment processing error for student {}: {}", request.getStudentId(), e.getMessage(), e);
+            return new Result<>(false, 5005, "Ödeme işlemi sırasında hata oluştu: " + e.getMessage());
         }
     }
     @Override
@@ -366,8 +394,8 @@ public class StudentManager implements StudentService {
                 .build();
         return new DataResult<>(response,true,200);
     }
-    private Result<Double> subscriptionClasses(UUID studentId, ProductInput productInput) {
-        Optional<Classes> classes = classesDao.findById(productInput.getClasses());
+    private Result<Double> subscriptionClasses(UUID studentId, ShoppingCart shoppingCart) {
+        Optional<Classes> classes = classesDao.findById(shoppingCart.getClasses().getId());
         if(classes.isEmpty())
             return new Result<>(false, 5005, "Geçersiz sınıf.");
 
@@ -380,24 +408,23 @@ public class StudentManager implements StudentService {
             return new Result<>(false, 5005, "Bu sınıfa ait aktif aboneliğiniz bulunmaktadır");
 
         if (ClassType.INDIVIDUAL.equals(classes.get().getClassType())) {
-            if (productInput.getNotes().isEmpty() || productInput.getNotes().isBlank())
+            if (shoppingCart.getNotes().isEmpty() || shoppingCart.getNotes().isBlank())
                 return new Result<>(false, 5005, "Bireysel sınıflara başvuru yaparken öğretmene eğitim içeriği için not bırakmalısınız.");
         } else if (ClassType.GROUP.equals(classes.get().getClassType())) {
-            productInput.setNotes("");
+            shoppingCart.setNotes("");
         }
 
         double price = subscriptionType.getPrice() * teacherClassTimeDao.findAllByClassesId(classes.get().getId()).size();
-        Optional<ShoppingCart> shoppingCart = shoppingCartDao.findByUsersIdAndClassesId(studentId, productInput.getClasses());
 
-        if (subscriptionType.getDiscounts() != null && shoppingCart.get().getCoupons() == null) {
+        if (subscriptionType.getDiscounts() != null && shoppingCart.getCoupons() == null) {
             price = price - (price * subscriptionType.getDiscounts().getProportion() / 100);
-        } else if (shoppingCart.get().getCoupons() != null) {
+        } else if (shoppingCart.getCoupons() != null) {
             price = 0;
         }
         return new Result<>(true, 200, "Başarılı", price);
     }
-    private Result<Double> subscriptionMockExam(UUID studentId, ProductInput productInput) {
-        Optional<MockExam> mockExam = mockExamDao.findById(productInput.getMockExam());
+    private Result<Double> subscriptionMockExam(UUID studentId, ShoppingCart shoppingCart) {
+        Optional<MockExam> mockExam = mockExamDao.findById(shoppingCart.getMockExam().getId());
         if(mockExam.isEmpty())
             return new Result<>(false, 5005, "Geçersiz deneme sınavı.");
 
@@ -409,6 +436,22 @@ public class StudentManager implements StudentService {
             return new Result<>(false, 5005, "Bu deneme sınavına aktif aboneliğiniz bulunmaktadır");
 
         double price = mockExam.get().getPrice();
+
+        return new Result<>(true, 200, "Başarılı", price);
+    }
+    private Result<Double> subscriptionEducationPackage(UUID studentId, ShoppingCart shoppingCart) {
+        Optional<EducationPackage> educationPackage = educationPackageDao.findById(shoppingCart.getEducationPackage().getId());
+        if(educationPackage.isEmpty())
+            return new Result<>(false, 5005, "Geçersiz eğitim paketi.");
+
+        if (educationPackage.get().getQuota() <= educationPackageSubscriptionDao.findAllByEducationPackageId(educationPackage.get().getId()).size())
+            return new Result<>(false, 5005, String.format("%s eğitim paketine yeni kayıt alınmamaktadır.", educationPackage.get().getPackageName()));
+
+        Optional<EducationPackageSubscription> educationPackageSubscription = educationPackageSubscriptionDao.findByUsersIdAndEducationPackageId(studentId,educationPackage.get().getId());
+        if (educationPackageSubscription.isPresent())
+            return new Result<>(false, 5005, String.format("%s eğitim paketine aktif aboneliğiniz bulunmaktadır",educationPackage.get().getPackageName()));
+
+        double price = educationPackage.get().getPrice();
 
         return new Result<>(true, 200, "Başarılı", price);
     }
