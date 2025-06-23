@@ -20,7 +20,10 @@ public class PaymentClasses {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ManyToOne()
+    @ManyToOne
+    @JoinColumn(name = "users")
+    private User users;
+    @ManyToOne
     @JoinColumn(name = "payments", nullable = false)
     private Payment payments;
     @ManyToOne

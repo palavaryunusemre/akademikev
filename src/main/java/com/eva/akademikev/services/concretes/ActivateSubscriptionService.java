@@ -4,7 +4,6 @@ import com.eva.akademikev.dataAccess.abstracts.*;
 import com.eva.akademikev.entities.concretes.*;
 import com.eva.akademikev.enums.ClassType;
 import com.eva.akademikev.services.abstracts.EmailService;
-import com.eva.akademikev.types.dtos.input.ProductInput;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -24,7 +23,6 @@ public class ActivateSubscriptionService {
     private final SubscriptionDao subscriptionDao;
     private final StudentNotesDao studentNotesDao;
     private final StudentMockExamDao studentMockExamDao;
-    private final MockExamDao mockExamDao;
     private final TeacherClassTimeDao teacherClassTimeDao;
     private final SubscriptionTypeDao subscriptionTypeDao;
     private final ClassesDao classesDao;
@@ -33,7 +31,6 @@ public class ActivateSubscriptionService {
     private final ShoppingCartDao shoppingCartDao;
     private final StudentCouponDao studentCouponDao;
     private final EmailService emailService;
-    private final EducationPackageDao educationPackageDao;
     private final EducationPackageSubscriptionDao educationPackageSubscriptionDao;
 
     public void activateSubscription(UUID studentId, ShoppingCart shoppingCart, String merchantOid) {

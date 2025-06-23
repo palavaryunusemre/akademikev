@@ -137,3 +137,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Eğitim paketleri için satın alım işlemleri eklendi.
 - Ücretsiz eğitim içeri alınırken geçersiz token hatası giderildi.
 
+### v1.0.6
+- Ödeme alındıktan sonra ürünün sepette kalması giderildi. 
+

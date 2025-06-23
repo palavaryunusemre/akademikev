@@ -101,7 +101,6 @@ public class PaymentManager implements PaymentService {
             return ResponseEntity.badRequest().body("Hash doğrulaması başarısız");
         }
         List<PaymentClasses> payment = paymentClassesDao.findByPaymentsMerchantOid(request.getMerchant_oid());
-        UUID studentId = payment.get(0).getPayments().getUsers().getId();
         if (payment.isEmpty()) {
             return ResponseEntity.badRequest().body("Ödeme bulunamadı");
         }
@@ -118,10 +117,12 @@ public class PaymentManager implements PaymentService {
                         .educationPackage(product.getEducationPackage() != null ? product.getEducationPackage() : null)
                         .notes(product.getNotes())
                         .build();
-                activateSubscriptionService.activateSubscription(studentId, shoppingCart, payment.get(0).getPayments().getMerchantOid());
+                activateSubscriptionService.activateSubscription(product.getUsers().getId(), shoppingCart, payment.get(0).getPayments().getMerchantOid());
                 //setShoppingCart(studentId,productInput,payment.get(0).getPayments().getMerchantOid());
             }
-            couponService.coupon(studentId);
+            UUID studentId = payment.get(0).getPayments().getUsers().getId();
+            if(studentId != null)
+                couponService.coupon(studentId);
 
         } else {
             log.info("failed");
@@ -238,6 +239,7 @@ public class PaymentManager implements PaymentService {
                     .mockExam(product.getMockExam() != null ? product.getMockExam() : null)
                     .notes(product.getClasses() != null ? product.getNotes() : null)
                     .educationPackage(product.getEducationPackage() != null ? product.getEducationPackage() : null)
+                    .users(userDao.findById(studentId).get())
                     .build();
             paymentClassesDao.saveAndFlush(paymentClasses);
         }
