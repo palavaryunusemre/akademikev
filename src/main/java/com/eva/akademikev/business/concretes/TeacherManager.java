@@ -58,8 +58,13 @@ public class TeacherManager implements TeacherService {
     @Transactional
     @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
     public Result<?> accountVisibleUpdate(TeacherAccountVisibleRequest teacherAccountVisibleRequest) {
-        userDao.updateTeacherAccountVisible(teacherAccountVisibleRequest.getId(), teacherAccountVisibleRequest.isStatus(), Roles.TEACHER);
-        return new Result<>(true, 200);
+        Optional<User> user = userDao.findById(teacherAccountVisibleRequest.getId());
+        if(user.isPresent()){
+            user.get().setVisibleAccount(teacherAccountVisibleRequest.isStatus());
+            userDao.save(user.get());
+            return new Result<>(true, 200);
+        }
+        return new Result<>(false, 5005,"Bir sorun oluştu!");
     }
     @Override
     public DataResult<?> getLessons(GetTeacherLessonRequest getTeacherLessonRequest) {
@@ -347,21 +352,22 @@ public class TeacherManager implements TeacherService {
     @Transactional
     @Override
     public Result<String> update(UpdateTeacherRequest request) {
-        if (!userDao.getUserById(request.getId()).getSuperActivate())
+        Optional<User> user = userDao.findById(request.getId());
+        if(user.isEmpty())
+            return new Result<>(false,5005,"Geçersiz kullanıcı!");
+        if (!user.get().getSuperActivate())
             return new Result<>(false,5005,"Hesabınız pasiftir. Bu işlemi gerçekleştiremezsiniz.");
         if (userDao.controlEmail(request.getId(), request.getEmail()) != null) {
             return new Result<>(false, 5005, "Bu email adresi başka bir kullanıcıya ait.");
         } else if (userDao.controlNickname(request.getId(), request.getNickName()) != null) {
             return new Result<>(false, 5005, "Bu kullanıcı adı başka bir kullanıcı tarafından kullanılmaktadır.");
         }
-        if (userDao.updateTeacher(request.getId(),
-                request.getFirstName().trim(),
-                request.getLastName().toUpperCase().trim(),
-                request.getEmail().trim(),
-                request.getAddress().trim(),
-                request.getNickName().trim()
-        ) == 0)
-            return new Result<>(false, 5005, "Güncelleme esnasında bir sorun oluştu.");
+        user.get().setFirstName(request.getFirstName().trim());
+        user.get().setLastName(request.getLastName().trim());
+        user.get().setEmail(request.getEmail().trim());
+        user.get().setAddress(request.getAddress().trim());
+        user.get().setNickName(request.getNickName().trim());
+        userDao.save(user.get());
         entityManager.flush();
         entityManager.clear();
         User updatedUser = userDao.findById(request.getId())
@@ -416,9 +422,13 @@ public class TeacherManager implements TeacherService {
     @Transactional
     @Override
     public Result<String> updateIdentityNumber(UpdateIdentityNumberRequest request) {
-        if (!userDao.getUserById(currentUserService.getCurrentUserId()).getSuperActivate())
-            return new Result<>(false,5005,"Hesabınız pasiftir. Bu işlemi gerçekleştiremezsiniz.");
-        userDao.updateIdentityNumber(currentUserService.getCurrentUserId(), request.getIdentityNumber());
+        Optional<User> user = userDao.findById(currentUserService.getCurrentUserId());
+        if(user.isEmpty())
+            return new Result<>(false,5005,"Geçersiz kullanıcı!");
+        if (!user.get().getSuperActivate())
+            return new Result<>(false,5005,"Hesabınız pasiftir. Bu işlemi gerçekleştiremezsiniz!");
+        user.get().setIdentityNumber(request.getIdentityNumber());
+        userDao.save(user.get());
         return new Result<>(true, 200);
     }
     @CacheEvict(value = TEACHERS, allEntries = true)

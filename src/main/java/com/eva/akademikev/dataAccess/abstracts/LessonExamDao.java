@@ -15,7 +15,4 @@ public interface LessonExamDao extends JpaRepository<LessonExam, Integer> {
     LessonExam control(int subExamId, int lessonId);
     @Query("Select new com.eva.akademikev.types.dtos.output.LessonExamOutput(l.id, l.lesson.name, l.subExam.id) From LessonExam l Where l.subExam.id = :subExamId")
     List<LessonExamOutput> getLessonExam(int subExamId);
-    @Query("Select le.subExam.id From LessonExam le Where le.id = :id")
-    Integer getSubExamId(int id);
-    Optional<LessonExam> findBySubExamIdAndLessonId(int subExamId, int lessonId);
 }

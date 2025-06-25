@@ -143,3 +143,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.0.7
 - Grafana configleri yapıldı.
 
+### v1.0.8
+- Data access katmanlarında gereksiz kullanımlar düzenlendi.
+

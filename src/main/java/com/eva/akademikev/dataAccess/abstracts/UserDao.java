@@ -25,17 +25,6 @@ public interface UserDao extends JpaRepository<User, UUID> {
     @Query("From User Where id = :userId")
     User getUserById(UUID userId);
 
-    @Modifying
-    @Query("UPDATE User SET visibleAccount = :visibleAccount Where role = :role AND id = :id")
-    int updateTeacherAccountVisible(UUID id, boolean visibleAccount, Roles role);
-
-    @Query("FROM User WHERE id = :id")
-    User getRecommendExamId(UUID id);
-
-    @Modifying
-    @Query("UPDATE User SET recommendedExamId = :recommendedExamId WHERE id = :id")
-    int updateRecommentExamId(UUID id, int recommendedExamId);
-
     @Query("SELECT new com.eva.akademikev.types.dtos.output.TeacherInformationOutput(" +
             "u.firstName, " +
             "u.lastName, " +
@@ -58,9 +47,6 @@ public interface UserDao extends JpaRepository<User, UUID> {
             "WHERE u.id = :id AND u.role = 'TEACHER' " +
             "GROUP BY u.firstName, u.lastName, u.email, u.phoneNumber, u.visibleAccount,u.nickName,u.identityNumber,u.address")
     Optional<TeacherInformationOutput> getTeacherInformation(UUID id);
-
-    @Query("from User u WHERE u.role = 'STUDENT'")
-    List<User> getStudents();
 
     @Query("SELECT new com.eva.akademikev.types.dtos.output.GetTeacherOutput" +
             "(u.id, u.firstName, u.lastName, u.nickName, u.email, u.diploma, u.pictureUrl) "+
@@ -204,20 +190,10 @@ public interface UserDao extends JpaRepository<User, UUID> {
             @Param("examId") Integer examId,
             @Param("lessonId") Integer lessonId
     );
-
     @Query("from User where id != :id AND email = :email")
     User controlEmail(UUID id, String email);
-
     @Query("from User where id != :id AND nickName = :nickName")
     User controlNickname(UUID id, String nickName);
-
-    @Modifying
-    @Query("update User set firstName = :firstName, lastName = :lastName, email = :email, address = :address, nickName = :nickName where id = :id")
-    int updateTeacher(UUID id, String firstName, String lastName, String email, String address, String nickName);
-
-    @Modifying
-    @Query("update User set firstName = :firstName, lastName = :lastName, email = :email, address = :address  where id = :id")
-    int updateStudent(UUID id, String firstName, String lastName, String email, String address);
 
     @Query("select new com.eva.akademikev.types.response.StudentInformationResponse(firstName, lastName,email,phoneNumber,address) from User where id = :id")
     StudentInformationResponse studentInformation(UUID id);
@@ -245,10 +221,5 @@ public interface UserDao extends JpaRepository<User, UUID> {
                     u.id, u.first_name, u.last_name, l.name, u.picture_url
             """, nativeQuery = true)
     List<Object[]> findByTeachers();
-    @Modifying
-    @Query("update User set phoneNumber = :phoneNumber where id = :currentUserId")
-    void updatePhone(UUID currentUserId, String phoneNumber);
-    @Modifying
-    @Query("update User set identityNumber = :identityId where id = :currentUserId")
-    void updateIdentityNumber(UUID currentUserId, Long identityId);
+    List<User> findAllByRole(Roles roles);
 }

@@ -7,7 +7,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface MockExamDao extends JpaRepository<MockExam, UUID> {
-    List<MockExam> findAllByOrderByIdAsc();
-
     List<MockExam> findAllByStatus(boolean b);
 }

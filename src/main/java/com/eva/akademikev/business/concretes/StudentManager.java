@@ -5,6 +5,7 @@ import com.eva.akademikev.business.abstracts.StudentService;
 import com.eva.akademikev.dataAccess.abstracts.*;
 import com.eva.akademikev.entities.concretes.*;
 import com.eva.akademikev.enums.ClassType;
+import com.eva.akademikev.enums.Roles;
 import com.eva.akademikev.services.concretes.ActivateSubscriptionService;
 import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.services.concretes.JwtService;
@@ -17,6 +18,7 @@ import com.eva.akademikev.enums.CorrectOption;
 import com.eva.akademikev.utilities.components.Mask;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
+import com.nimbusds.jose.jwk.Use;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -64,15 +66,22 @@ public class StudentManager implements StudentService {
 
     @Override
     public DataResult<?> getRecommendExamId(GetUserRequest getUserRequest) {
-        RecommendExamIdResponse recommendExamIdResponse = new RecommendExamIdResponse();
-        recommendExamIdResponse.setId(userDao.getRecommendExamId(getUserRequest.getId()).getRecommendedExamId());
-        return new DataResult<>(recommendExamIdResponse, true, 200);
+        Optional<User> user = userDao.findById(getUserRequest.getId());
+        if(user.isPresent()){
+            return new DataResult<>(user.get().getRecommendedExamId(), true, 200);
+        }
+        return new DataResult<>(false,5005,"Geçersiz kullanıcı!");
     }
     @Transactional
     @Override
     public Result<?> updateRecommentExamId(UpdateRecommenExamIdRequest updateRecommenExamIdRequest) {
-        userDao.updateRecommentExamId(updateRecommenExamIdRequest.getId(), updateRecommenExamIdRequest.getRecommendedExamId());
-        return new Result<>(true, 200);
+        Optional<User> user = userDao.findById(updateRecommenExamIdRequest.getId());
+        if(user.isPresent()){
+            user.get().setRecommendedExamId(updateRecommenExamIdRequest.getRecommendedExamId());
+            userDao.save(user.get());
+            return new Result<>(true, 200);
+        }
+        return new Result<>(false, 5005,"Geçersiz kullanıcı!");
     }
     @Override
     public Result<?> subcription(StudentSubcriptionRequest request) {
@@ -177,7 +186,7 @@ public class StudentManager implements StudentService {
     @Override
     @Cacheable(value = STUDENTS)
     public DataResult<?> getStudents() {
-        List<User> students = userDao.getStudents();
+        List<User> students = userDao.findAllByRole(Roles.STUDENT);
         if (students.isEmpty())
             return new DataResult<>(null, true, 200);
         List<GetAllStudents> responses = students.stream().map(
@@ -330,16 +339,17 @@ public class StudentManager implements StudentService {
     @Transactional
     @Override
     public Result<String> updateInformation(UpdateStudentInformationRequest request) {
+        Optional<User> user = userDao.findById(request.getId());
+        if(user.isEmpty())
+            return new Result<>(false, 5005, "Geçersiz kullanıcı!");
         if (userDao.controlEmail(request.getId(), request.getEmail()) != null) {
             return new Result<>(false, 5005, "Bu email adresi başka bir kullanıcıya ait.");
         }
-        if (userDao.updateStudent(request.getId(),
-                request.getFirstName().trim(),
-                request.getLastName().toUpperCase().trim(),
-                request.getEmail().trim(),
-                request.getAddress().trim()
-        ) == 0)
-            return new Result<>(false, 5005, "Güncelleme esnasında bir sorun oluştu.");
+        user.get().setFirstName(request.getFirstName().trim());
+        user.get().setLastName(request.getLastName().trim());
+        user.get().setEmail(request.getEmail().trim());
+        user.get().setAddress(request.getAddress().trim());
+        userDao.save(user.get());
         entityManager.flush();
         entityManager.clear();
 
@@ -370,7 +380,11 @@ public class StudentManager implements StudentService {
     @Override
     @Transactional
     public Result<String> updatePhoneNumber(UpdatePhoneNumberRequest request) {
-        userDao.updatePhone(currentUserService.getCurrentUserId(), request.getPhoneNumber().trim());
+        Optional<User> user = userDao.findById(currentUserService.getCurrentUserId());
+        if(user.isEmpty())
+            return new Result<>(false,5005,"Geçersiz kullanıcı!");
+        user.get().setPhoneNumber(request.getPhoneNumber().trim());
+        userDao.save(user.get());
         return new Result<>(true, 200);
     }
     @Override
