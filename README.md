@@ -146,3 +146,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.0.8
 - Data access katmanlarında gereksiz kullanımlar düzenlendi.
 
+### v1.0.8.1
+- Mail configleri değiştirildi.
+

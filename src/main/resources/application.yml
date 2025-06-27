@@ -54,7 +54,7 @@ spring:
       max-file-size: 10MB
       max-request-size: 10MB
   mail:
-    host: smtp.hostinger.com
+    host: akademikev.com
     port: 587
     username: info@akademikev.com
     password: ${MAIL_PASSWORD}
@@ -64,8 +64,11 @@ spring:
           auth: true
           ssl:
             enable: false
+            trust: akademikev.com
+            checkserveridentity: false
           starttls:
             enable: true
+            required: false
         from: info@akademikev.com
 
 management:

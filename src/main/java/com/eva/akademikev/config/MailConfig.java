@@ -34,6 +34,9 @@ public class MailConfig {
         props.put("mail.smtp.timeout", "5000");
         props.put("mail.smtp.connectiontimeout", "5000");
 
+        props.put("mail.smtp.ssl.trust", host);
+        props.put("mail.smtp.ssl.checkserveridentity", "false");
+
         return mailSender;
     }
     @Bean
