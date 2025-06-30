@@ -154,4 +154,9 @@ public class RestApis {
     public static final String CREATE_EDUCATION_PACKAGE = "/create";
     public static final String UPDATE_EDUCATION_PACKAGE = "/update";
     public static final String GET_EDUCATION_PACKAGE = "/get";
+    public static final String CREATE_ADD_EDUCATION_PACKAGE_LESSONS = "/createEducationPackageLessons";
+    public static final String GET_EDUCATION_PACKAGE_LESSONS = "/getEducationPackageLessons";
+    public static final String UPDATE_EDUCATION_PACKAGE_LESSONS = "/updateEducationPackageLessons";
+    public static final String DELETE_EDUCATION_PACKAGE_LESSONS = "/deleteEducationPackageLessons";
+    public static final String ADD_EDUCATION_PACKAGE_LESSONS = "/addEducationPackageLessons";
 }

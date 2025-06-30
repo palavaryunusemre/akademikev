@@ -1,13 +1,19 @@
 package com.eva.akademikev.api.controller;
 
 import com.eva.akademikev.business.abstracts.EducationPackageService;
+import com.eva.akademikev.entities.concretes.EducationPackageLessons;
+import com.eva.akademikev.types.dtos.output.EducationPackageLessonOutput;
 import com.eva.akademikev.types.dtos.output.EducationPackageOutput;
 import com.eva.akademikev.types.request.CreateEducationPackageRequest;
+import com.eva.akademikev.types.dtos.input.EducationPackageLessonInputs;
+import com.eva.akademikev.types.request.EducationPackageLessonRequest;
 import com.eva.akademikev.types.request.EducationPackageRequest;
+import com.eva.akademikev.types.request.UpdateEducationPackageLessonRequest;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.sql.Update;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,5 +37,25 @@ public class EducationPackageController {
     @GetMapping(GET_EDUCATION_PACKAGE)
     public ResponseEntity<DataResult<List<EducationPackageOutput>>> get(){
         return ResponseEntity.ok(educationPackageService.get());
+    }
+    @PostMapping(CREATE_ADD_EDUCATION_PACKAGE_LESSONS)
+    public ResponseEntity<Result<String>> createEducationPackageLesson(@Valid @RequestBody EducationPackageLessonInputs inputs){
+        return ResponseEntity.ok(educationPackageService.createAddEducationPackageLesson(inputs));
+    }
+    @GetMapping(GET_EDUCATION_PACKAGE_LESSONS)
+    public ResponseEntity<DataResult<List<EducationPackageLessonOutput>>> getEducationPackageLesson(@RequestParam Long id){
+        return ResponseEntity.ok(educationPackageService.getEducationPackageLesson(id));
+    }
+    @PutMapping(UPDATE_EDUCATION_PACKAGE_LESSONS)
+    public ResponseEntity<Result<String>> updateEducationPackageLesson(@Valid @RequestBody UpdateEducationPackageLessonRequest request){
+        return ResponseEntity.ok(educationPackageService.updateEducationPackageLesson(request));
+    }
+    @DeleteMapping(DELETE_EDUCATION_PACKAGE_LESSONS)
+    public ResponseEntity<Result<String>> deleteEducationPackageLesson(@RequestParam Long id){
+        return ResponseEntity.ok(educationPackageService.deleteEducationPackageLesson(id));
+    }
+    @PostMapping(ADD_EDUCATION_PACKAGE_LESSONS)
+    public ResponseEntity<Result<String>> addEducationPackageLesson(@Valid @RequestBody EducationPackageLessonInputs inputs){
+        return ResponseEntity.ok(educationPackageService.addEducationPackageLesson(inputs));
     }
 }

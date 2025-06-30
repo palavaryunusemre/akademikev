@@ -149,3 +149,9 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.0.8.1
 - Mail configleri değiştirildi.
 
+### v1.0.9
+- Eğitim paketi ders içeriği ekleme.
+- Eğitim paketi ders içeriklerini gör.
+- Eğitim paketi ders içeriğini düzenle.
+- Eğitim paketi ders içeriği sil.
+
