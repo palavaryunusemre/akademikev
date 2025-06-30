@@ -47,15 +47,20 @@ public class SecurityConfig {
                                 TEACHER + GET_TEACHERS,
                                 AUTH + TEACHER_RECOURSE,
                                 EDUCATION_PACKAGE+GET_EDUCATION_PACKAGE,
-                                "images/**"
+                                "images/**",
+                                "/actuator/prometheus", // Prometheus uç noktasına izin ver
+                                "/actuator/health"
                         ).permitAll()
-                        //.requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(ADMIN + "**", TEACHER + GET_PASSIVE_TEACHER,
                                 TEST + MOCK_EXAM_STATUS,
                                 TEST + MOCK_EXAM_NEW_SUBSCRIPTION,
                                 TEST + MOCK_EXAM_UPDATE,
                                 EDUCATION_PACKAGE+CREATE_EDUCATION_PACKAGE,
-                                EDUCATION_PACKAGE+UPDATE_EDUCATION_PACKAGE
+                                EDUCATION_PACKAGE+UPDATE_EDUCATION_PACKAGE,
+                                EDUCATION_PACKAGE+CREATE_ADD_EDUCATION_PACKAGE_LESSONS,
+                                EDUCATION_PACKAGE+UPDATE_EDUCATION_PACKAGE,
+                                EDUCATION_PACKAGE+DELETE_EDUCATION_PACKAGE_LESSONS
                         ).hasAnyAuthority("ADMIN")
                         .requestMatchers(TEACHER + TEACHER_ACCOUNT_VISIBLE_UPDATE,
                                 TEACHER + GET_TEACHER_WEEKLY_CLASS,
@@ -64,7 +69,7 @@ public class SecurityConfig {
                                 TEACHER + CREATE_CV
                         ).hasAnyAuthority("TEACHER")
                         .requestMatchers(MEETING + CREATE_MEETING, MEETING + TEACHER_REJOIN_MEETING).hasAnyAuthority("ADMIN", "TEACHER")
-                        .anyRequest().authenticated())
+                        .anyRequest().permitAll())
                 .oauth2Login(oauth2 -> oauth2.disable())
                 .exceptionHandling(exceptionHandling -> exceptionHandling
                         .accessDeniedPage("/index.html"))
