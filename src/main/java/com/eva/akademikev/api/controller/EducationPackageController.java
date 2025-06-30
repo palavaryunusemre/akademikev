@@ -54,8 +54,4 @@ public class EducationPackageController {
     public ResponseEntity<Result<String>> deleteEducationPackageLesson(@RequestParam Long id){
         return ResponseEntity.ok(educationPackageService.deleteEducationPackageLesson(id));
     }
-    @PostMapping(ADD_EDUCATION_PACKAGE_LESSONS)
-    public ResponseEntity<Result<String>> addEducationPackageLesson(@Valid @RequestBody EducationPackageLessonInputs inputs){
-        return ResponseEntity.ok(educationPackageService.addEducationPackageLesson(inputs));
-    }
 }
