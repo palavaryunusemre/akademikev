@@ -4,6 +4,7 @@ import com.eva.akademikev.types.dtos.output.EducationPackageLessonOutput;
 import com.eva.akademikev.types.dtos.output.EducationPackageOutput;
 import com.eva.akademikev.types.request.CreateEducationPackageRequest;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonInputs;
+import com.eva.akademikev.types.request.EducationPackageClassesRequest;
 import com.eva.akademikev.types.request.EducationPackageRequest;
 import com.eva.akademikev.types.request.UpdateEducationPackageLessonRequest;
 import com.eva.akademikev.utilities.result.DataResult;
@@ -19,4 +20,5 @@ public interface EducationPackageService {
     DataResult<List<EducationPackageLessonOutput>> getEducationPackageLesson(Long id);
     Result<String> updateEducationPackageLesson(UpdateEducationPackageLessonRequest request);
     Result<String> deleteEducationPackageLesson(Long id);
+    Result<String> createClasses(EducationPackageClassesRequest request);
 }

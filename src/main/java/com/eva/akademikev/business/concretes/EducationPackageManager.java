@@ -2,25 +2,22 @@ package com.eva.akademikev.business.concretes;
 
 import com.eva.akademikev.business.abstracts.EducationPackageService;
 import com.eva.akademikev.dataAccess.abstracts.*;
-import com.eva.akademikev.entities.concretes.EducationPackage;
-import com.eva.akademikev.entities.concretes.EducationPackageLessons;
-import com.eva.akademikev.entities.concretes.LessonExam;
+import com.eva.akademikev.entities.concretes.*;
 import com.eva.akademikev.enums.ProductStatusEnum;
 import com.eva.akademikev.enums.Roles;
 import com.eva.akademikev.services.concretes.CurrentUserService;
+import com.eva.akademikev.types.dtos.input.EducationPackageLessonTimeInput;
 import com.eva.akademikev.types.dtos.output.EducationPackageLessonOutput;
 import com.eva.akademikev.types.dtos.output.EducationPackageOutput;
-import com.eva.akademikev.types.request.CreateEducationPackageRequest;
+import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonInputs;
-import com.eva.akademikev.types.request.EducationPackageLessonRequest;
-import com.eva.akademikev.types.request.EducationPackageRequest;
-import com.eva.akademikev.types.request.UpdateEducationPackageLessonRequest;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -33,6 +30,8 @@ public class EducationPackageManager implements EducationPackageService {
     private final ShoppingCartDao shoppingCartDao;
     private final EducationPackageLessonsDao educationPackageLessonsDao;
     private final LessonExamDao lessonExamDao;
+    private final EducationPackageClassesDao educationPackageClassesDao;
+    private final EducationPackageLessonTimeDao educationPackageLessonTimeDao;
     @Override
     public Result<String> create(CreateEducationPackageRequest request) {
         Optional<EducationPackage> educationPackage = educationPackageDao.findByPackageName(request.getPackageName());
@@ -168,6 +167,36 @@ public class EducationPackageManager implements EducationPackageService {
         educationPackageLessonsDao.delete(educationPackageLessons.get());
         return new Result<>(true,200);
     }
+    @Transactional
+    @Override
+    public Result<String> createClasses(EducationPackageClassesRequest request) {
+        Optional<EducationPackage> educationPackage = educationPackageDao.findById(request.getEducationPackageId());
+        if(educationPackage.isEmpty())
+            return new Result<>(false,5005,"Geçersiz eğitim paketi!");
+        List<EducationPackageClasses> control = educationPackageClassesDao.findAllByNameAndEducationPackageId(request.getName(),request.getEducationPackageId());
+        if(!control.isEmpty())
+            return new Result<>(false,5005,String.format("%s isimli eğitim paketine ait %s ismi ile sınıf mevcuttur!",educationPackage.get().getPackageName(),request.getName()));
+
+        StringBuilder errorMessage = classesTimeControl(request.getEducationPackageLessonTimeInputs());
+        if (!errorMessage.isEmpty()) {
+            return new Result<>(false, 5005, "Ders saatleri hatalı: " + errorMessage.toString());
+        }
+        EducationPackageClasses educationPackageClasses = EducationPackageClasses.builder()
+                .name(request.getName())
+                .quota(request.getQuota())
+                .lessonTime(request.getLessonTime())
+                .educationPackage(educationPackage.get())
+                .build();
+        educationPackageClassesDao.saveAndFlush(educationPackageClasses);
+        for(EducationPackageLessonTimeInput timeInput : request.getEducationPackageLessonTimeInputs()){
+            Optional<EducationPackageLessons> educationPackageLessons = educationPackageLessonsDao.findById(timeInput.getEducationPackageLessonId());
+            if(educationPackageLessons.isEmpty())
+                return new Result<>(false,5005,String.format("%s tarihi için oluşturduğunuz ders verisi geçersiz!",timeInput.getTime()));
+
+        }
+        return courseSchedule(request.getEducationPackageLessonTimeInputs(),educationPackageClasses);
+    }
+
     private boolean applyFilter(EducationPackage educationPackage, String userRole, boolean isAuthenticated, UUID userId) {
         int quota = educationPackage.getQuota();
         int subscriptionCount = educationPackageSubscriptionDao.findAllByEducationPackageId(educationPackage.getId()).size();
@@ -199,5 +228,89 @@ public class EducationPackageManager implements EducationPackageService {
                 educationPackage.getQuota(),
                 productStatus
         );
+    }
+    private StringBuilder classesTimeControl(List<EducationPackageLessonTimeInput> input){
+        // Ders saatlerini haftalık ders saati ile kontrol et
+        Map<Long, Long> lessonTimeCountMap = input.stream()
+                .collect(Collectors.groupingBy(
+                        EducationPackageLessonTimeInput::getEducationPackageLessonId,
+                        Collectors.counting()
+                ));
+
+        // Hata mesajlarını topla
+        StringBuilder errorMessage = new StringBuilder();
+        for (Map.Entry<Long, Long> entry : lessonTimeCountMap.entrySet()) {
+            Long lessonId = entry.getKey();
+            Long inputCount = entry.getValue();
+
+            // Dersin haftalık ders saatini al
+            Optional<EducationPackageLessons> educationPackageLesson = educationPackageLessonsDao.findById(lessonId);
+            if (educationPackageLesson.isEmpty()) {
+                errorMessage.append(String.format("Ders ID %d için geçersiz ders kaydı! ", lessonId));
+                continue;
+            }
+
+            Integer weeklyLessonHours = educationPackageLesson.get().getWeeklyLessonHours();
+            if (weeklyLessonHours == null) {
+                errorMessage.append(String.format("%s dersi için haftalık ders saati tanımlı değil! ", educationPackageLesson.get().getLessonExam().getLesson().getName()));
+                continue;
+            }
+
+            if (inputCount.toString().equals(weeklyLessonHours.toString())) {
+                errorMessage.append(String.format("%s dersi için %d ders saati girilmeli, ancak %d girildi (eksik). ", educationPackageLesson.get().getLessonExam().getLesson().getName(), weeklyLessonHours, inputCount));
+            }
+        }
+        return errorMessage;
+    }
+    private Result<String> courseSchedule(List<EducationPackageLessonTimeInput> timeInputs,EducationPackageClasses educationPackageClasses){
+        Map<Long, List<EducationPackageLessonTimeInput>> lessonTimeInputsByLessonId = timeInputs.stream()
+                .collect(Collectors.groupingBy(EducationPackageLessonTimeInput::getEducationPackageLessonId));
+
+        for (Map.Entry<Long, List<EducationPackageLessonTimeInput>> entry : lessonTimeInputsByLessonId.entrySet()) {
+            Long lessonId = entry.getKey();
+            List<EducationPackageLessonTimeInput> inputs = entry.getValue();
+
+            Optional<EducationPackageLessons> educationPackageLesson = educationPackageLessonsDao.findById(lessonId);
+            if (educationPackageLesson.isEmpty()) {
+                return new Result<>(false, 5005, String.format("Ders ID %d için geçersiz ders kaydı!", lessonId));
+            }
+
+            Integer weeklyLessonHours = educationPackageLesson.get().getWeeklyLessonHours();
+            Integer totalLessonHours = educationPackageLesson.get().getTotalLessonHours();
+            if (weeklyLessonHours == null || totalLessonHours == null || weeklyLessonHours == 0) {
+                return new Result<>(false, 5005, String.format("%s dersi için haftalık veya toplam ders saati tanımlı değil!",
+                        educationPackageLesson.get().getLessonExam().getLesson().getName()));
+            }
+
+            int weeks = (int) Math.ceil((double) totalLessonHours / weeklyLessonHours);
+            if (weeks <= 0) {
+                return new Result<>(false, 5005, String.format("%s dersi için geçersiz hafta sayısı!",
+                        educationPackageLesson.get().getLessonExam().getLesson().getName()));
+            }
+
+            for (int week = 0; week < weeks; week++) {
+                for (EducationPackageLessonTimeInput input : inputs) {
+                    LocalDateTime baseTime = input.getTime();
+                    // Haftayı ekle (ardışık haftalar için)
+                    LocalDateTime lessonTime = baseTime.plusWeeks(week);
+
+                    boolean timeConflict = educationPackageLessonTimeDao.existsByTimeAndEducationPackageLessonsId(
+                            lessonTime, lessonId);
+                    if (timeConflict) {
+                        return new Result<>(false, 5005, String.format("%s dersi için %s tarihinde zaten bir ders mevcut!",
+                                educationPackageLesson.get().getLessonExam().getLesson().getName(), lessonTime));
+                    }
+
+                    EducationPackageLessonTime lessonTimeEntity = EducationPackageLessonTime.builder()
+                            .time(lessonTime)
+                            .educationPackageClasses(educationPackageClasses)
+                            .educationPackageLessons(educationPackageLesson.get())
+                            .build();
+                    educationPackageLessonTimeDao.save(lessonTimeEntity);
+                }
+            }
+        }
+
+        return new Result<>(true, 200, "Sınıf ve ders saatleri başarıyla oluşturuldu!");
     }
 }

@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.util.Date;
+import java.util.Set;
 
 @Builder
 @AllArgsConstructor
@@ -33,4 +34,6 @@ public class EducationPackageLessons {
     @CreationTimestamp
     @Column(name = "updated_at")
     private Date updatedAt;
+    @OneToMany(mappedBy = "educationPackageLessons")
+    private Set<EducationPackageLessonTime> educationPackageLessonTimes;
 }

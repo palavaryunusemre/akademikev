@@ -39,5 +39,7 @@ public class EducationPackage {
     private Set<PaymentClasses> paymentClasses;
     @OneToMany(mappedBy = "educationPackage")
     private Set<EducationPackageLessons> educationPackageLessons;
+    @OneToMany(mappedBy = "educationPackage")
+    private Set<EducationPackageClasses> educationPackageClasses;
 
 }
