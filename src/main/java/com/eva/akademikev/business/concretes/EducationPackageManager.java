@@ -7,7 +7,9 @@ import com.eva.akademikev.enums.ProductStatusEnum;
 import com.eva.akademikev.enums.Roles;
 import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonTimeInput;
+import com.eva.akademikev.types.dtos.output.EducationPackageClassesOutput;
 import com.eva.akademikev.types.dtos.output.EducationPackageLessonOutput;
+import com.eva.akademikev.types.dtos.output.EducationPackageLessonTimeOutput;
 import com.eva.akademikev.types.dtos.output.EducationPackageOutput;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonInputs;
@@ -196,7 +198,34 @@ public class EducationPackageManager implements EducationPackageService {
         }
         return courseSchedule(request.getEducationPackageLessonTimeInputs(),educationPackageClasses);
     }
-
+    @Override
+    public DataResult<List<EducationPackageClassesOutput>> getEducationPackageClasses() {
+        List<EducationPackageClasses> educationPackageClasses = educationPackageClassesDao.findAll();
+        if(educationPackageClasses.isEmpty())
+            return new DataResult<>(null,true,200);
+        List<EducationPackageClassesOutput> outputs = educationPackageClasses.stream().map(
+                output-> {
+                        List<EducationPackageLessonTimeOutput> educationPackageLessonTimeOutputList =
+                                output.getEducationPackageLessonTimes()
+                                .stream().map(timeOutput-> new EducationPackageLessonTimeOutput(
+                                        timeOutput.getId(),
+                                        timeOutput.getTime(),
+                                        timeOutput.getEducationPackageLessons().getId(),
+                                        timeOutput.getEducationPackageLessons().getLessonExam().getLesson().getName(),
+                                        null
+                                )).collect(Collectors.toList());
+                        return new EducationPackageClassesOutput(
+                            output.getId(),
+                            output.getName(),
+                            output.getQuota(),
+                            output.getLessonTime(),
+                            output.getEducationPackage().getId(),
+                            output.getEducationPackage().getPackageName(),
+                            educationPackageLessonTimeOutputList
+                        );
+                }).collect(Collectors.toList());
+        return new DataResult<>(outputs,true,200);
+    }
     private boolean applyFilter(EducationPackage educationPackage, String userRole, boolean isAuthenticated, UUID userId) {
         int quota = educationPackage.getQuota();
         int subscriptionCount = educationPackageSubscriptionDao.findAllByEducationPackageId(educationPackage.getId()).size();
@@ -256,7 +285,7 @@ public class EducationPackageManager implements EducationPackageService {
                 continue;
             }
 
-            if (inputCount.toString().equals(weeklyLessonHours.toString())) {
+            if (inputCount.intValue() != weeklyLessonHours) {
                 errorMessage.append(String.format("%s dersi için %d ders saati girilmeli, ancak %d girildi (eksik). ", educationPackageLesson.get().getLessonExam().getLesson().getName(), weeklyLessonHours, inputCount));
             }
         }

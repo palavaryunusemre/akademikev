@@ -2,6 +2,7 @@ package com.eva.akademikev.api.controller;
 
 import com.eva.akademikev.business.abstracts.EducationPackageService;
 import com.eva.akademikev.entities.concretes.EducationPackageLessons;
+import com.eva.akademikev.types.dtos.output.EducationPackageClassesOutput;
 import com.eva.akademikev.types.dtos.output.EducationPackageLessonOutput;
 import com.eva.akademikev.types.dtos.output.EducationPackageOutput;
 import com.eva.akademikev.types.request.*;
@@ -54,5 +55,9 @@ public class EducationPackageController {
     @PostMapping(CREATE_CLASS)
     public ResponseEntity<Result<String>> createClasses(@Valid @RequestBody EducationPackageClassesRequest request){
         return ResponseEntity.ok(educationPackageService.createClasses(request));
+    }
+    @GetMapping(GET_EDUCATION_PACKAGE_CLASSES)
+    public ResponseEntity<DataResult<List<EducationPackageClassesOutput>>> getEducationPackageClasses(){
+        return ResponseEntity.ok(educationPackageService.getEducationPackageClasses());
     }
 }

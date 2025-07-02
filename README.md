@@ -159,4 +159,7 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Eğitim paketleri için sınıf oluşturma eklendi.
 - Sınıf oluşturulurken bir haftalık ders takvimi girilmeli. Geri kalan ders takvimi otomatik oluşturulmaktadır.
 
+### v1.0.10.1
+- Eğitim paketleri sınıfların ve sınıf ders programlarının gürüntülenmesi eklendi.
+
 
