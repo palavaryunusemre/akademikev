@@ -226,6 +226,46 @@ public class EducationPackageManager implements EducationPackageService {
                 }).collect(Collectors.toList());
         return new DataResult<>(outputs,true,200);
     }
+    @Transactional
+    @Override
+    public Result<String> updateEducationPackageClasses(UpdateEducationPackageClassesRequest request) {
+        Optional<EducationPackageClasses> educationPackageClasses = educationPackageClassesDao.findById(request.getId());
+        if(educationPackageClasses.isEmpty())
+            return new Result<>(false,5005,"Geçersiz eğitim paketi!");
+        List<EducationPackageClasses> nameControl = educationPackageClassesDao.findAllByIdNotAndNameAndEducationPackageId(request.getId(),request.getName(),educationPackageClasses.get().getEducationPackage().getId());
+        if(!nameControl.isEmpty())
+            return new Result<>(false,5005,String.format("%s eğitim paketine ait %s isimli başka bir sınıf var!",educationPackageClasses.get().getEducationPackage().getPackageName(),request.getName()));
+        educationPackageClasses.get().setName(request.getName());
+        educationPackageClasses.get().setLessonTime(request.getLessonTime());
+        educationPackageClasses.get().setQuota(request.getQuota());
+        educationPackageClassesDao.save(educationPackageClasses.get());
+        return new Result<>(true,200,"Sınıf verileri başarılı bir şekilde güncelledi.");
+    }
+    @Transactional
+    @Override
+    public Result<String> updateEducationPackageClassesTime(UpdateEducationPackageClassesTimeRequest request) {
+        Optional<EducationPackageLessonTime> educationPackageLessonTime = educationPackageLessonTimeDao.findById(request.getId());
+        if(educationPackageLessonTime.isEmpty())
+            return new Result<>(false,5005,"Geçersiz zaman verisi!");
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime oneHourAfter = request.getTime().plusHours(1);
+        if (request.getTime().isBefore(now)) {
+            return new Result<>(false, 5005, "Geçmiş tarihli ders tanımlanamaz!");
+        }
+        if (!educationPackageLessonTimeDao.control(
+                educationPackageLessonTime.get().getEducationPackageClasses().getId(),
+                request.getTime(),
+                oneHourAfter,
+                request.getId()
+        ).isEmpty()) {
+            return new Result<>(false, 5005,
+                    String.format("%s tarihi için ders tanımlanamaz! Derslerin başlangıç zamanları arasında minimum 1 saat fark olmalıdır!",request.getTime().toString()));
+        }
+        educationPackageLessonTime.get().setTime(request.getTime());
+        educationPackageLessonTimeDao.save(educationPackageLessonTime.get());
+        return new Result<>(true,200,"Ders tarihi güncellendi.");
+    }
+
     private boolean applyFilter(EducationPackage educationPackage, String userRole, boolean isAuthenticated, UUID userId) {
         int quota = educationPackage.getQuota();
         int subscriptionCount = educationPackageSubscriptionDao.findAllByEducationPackageId(educationPackage.getId()).size();

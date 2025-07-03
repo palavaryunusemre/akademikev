@@ -162,4 +162,9 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.0.10.1
 - Eğitim paketleri sınıfların ve sınıf ders programlarının gürüntülenmesi eklendi.
 
+### v1.0.10.2
+- Eğitim paketleri sınıf bilgilerini gösterme.
+- Sınıf bilgilerini güncelleme.
+- Sınıf ders saatinin güncellenmesi.
+
 

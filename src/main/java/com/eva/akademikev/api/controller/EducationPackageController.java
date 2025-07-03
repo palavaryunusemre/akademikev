@@ -60,4 +60,12 @@ public class EducationPackageController {
     public ResponseEntity<DataResult<List<EducationPackageClassesOutput>>> getEducationPackageClasses(){
         return ResponseEntity.ok(educationPackageService.getEducationPackageClasses());
     }
+    @PutMapping(UPDATE_EDUCATION_PACKAGE_CLASSES)
+    public ResponseEntity<Result<String>> updateEducationPackageClasses(@Valid @RequestBody UpdateEducationPackageClassesRequest request){
+        return ResponseEntity.ok(educationPackageService.updateEducationPackageClasses(request));
+    }
+    @PutMapping(UPDATE_EDUCATION_PACKAGE_CLASSES_TIME)
+    public ResponseEntity<Result<String>> updateEducationPackageClassesTime(@Valid @RequestBody UpdateEducationPackageClassesTimeRequest request){
+        return ResponseEntity.ok(educationPackageService.updateEducationPackageClassesTime(request));
+    }
 }

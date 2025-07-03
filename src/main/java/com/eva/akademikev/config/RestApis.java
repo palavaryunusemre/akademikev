@@ -159,4 +159,6 @@ public class RestApis {
     public static final String UPDATE_EDUCATION_PACKAGE_LESSONS = "/updateEducationPackageLessons";
     public static final String DELETE_EDUCATION_PACKAGE_LESSONS = "/deleteEducationPackageLessons";
     public static final String GET_EDUCATION_PACKAGE_CLASSES = "/getEducationPackageClasses";
+    public static final String UPDATE_EDUCATION_PACKAGE_CLASSES = "/updateEducationPackageClasses";
+    public static final String UPDATE_EDUCATION_PACKAGE_CLASSES_TIME = "/updateEducationPackageClassesTime";
 }
