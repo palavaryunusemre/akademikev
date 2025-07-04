@@ -34,6 +34,8 @@ public class EducationPackageManager implements EducationPackageService {
     private final LessonExamDao lessonExamDao;
     private final EducationPackageClassesDao educationPackageClassesDao;
     private final EducationPackageLessonTimeDao educationPackageLessonTimeDao;
+    private final UserDao userDao;
+    private final EducationPackageLessonTeacherDao educationPackageLessonTeacherDao;
     @Override
     public Result<String> create(CreateEducationPackageRequest request) {
         Optional<EducationPackage> educationPackage = educationPackageDao.findByPackageName(request.getPackageName());
@@ -207,13 +209,17 @@ public class EducationPackageManager implements EducationPackageService {
                 output-> {
                         List<EducationPackageLessonTimeOutput> educationPackageLessonTimeOutputList =
                                 output.getEducationPackageLessonTimes()
-                                .stream().map(timeOutput-> new EducationPackageLessonTimeOutput(
-                                        timeOutput.getId(),
-                                        timeOutput.getTime(),
-                                        timeOutput.getEducationPackageLessons().getId(),
-                                        timeOutput.getEducationPackageLessons().getLessonExam().getLesson().getName(),
-                                        null
-                                )).collect(Collectors.toList());
+                                .stream().map(timeOutput-> {
+                                            Optional<EducationPackageLessonTeacher> educationPackageLessonTeacher = educationPackageLessonTeacherDao.findByEducationPackageClassesIdAndEducationPackageLessonsId(output.getId(),timeOutput.getEducationPackageLessons().getId());
+                                            return new EducationPackageLessonTimeOutput(
+                                                    timeOutput.getId(),
+                                                    timeOutput.getTime(),
+                                                    timeOutput.getEducationPackageLessons().getId(),
+                                                    timeOutput.getEducationPackageLessons().getLessonExam().getLesson().getName(),
+                                                    educationPackageLessonTeacher.map(packageLessonTeacher -> packageLessonTeacher.getUsers().getFirstName() + " " + packageLessonTeacher.getUsers().getLastName()).orElse(null)
+                                            );
+                                        }
+                                ).collect(Collectors.toList());
                         return new EducationPackageClassesOutput(
                             output.getId(),
                             output.getName(),
@@ -265,7 +271,45 @@ public class EducationPackageManager implements EducationPackageService {
         educationPackageLessonTimeDao.save(educationPackageLessonTime.get());
         return new Result<>(true,200,"Ders tarihi güncellendi.");
     }
-
+    @Transactional
+    @Override
+    public Result<String> assignTeacherToLesson(AssignTeacherToLessonRequest request) {
+        Optional<User> user = userDao.findById(request.getTeacherId());
+        if(user.isEmpty() || !Roles.TEACHER.equals(user.get().getRole()))
+            return new Result<>(false,5005,"Geçersiz kullanıcı");
+        Optional<EducationPackageClasses> classes = educationPackageClassesDao.findById(request.getEducationPackageClassesId());
+        if(classes.isEmpty())
+            return new Result<>(false,5005,"Geçersiz sınıf!");
+        Optional<EducationPackageLessons> lessons = educationPackageLessonsDao.findById(request.getEducationPackageLessonsId());
+        if(lessons.isEmpty())
+            return new Result<>(false,5005,"Geçersi ders!");
+        Optional<EducationPackageLessonTeacher> educationPackageLessonTeacher =
+                educationPackageLessonTeacherDao.findByEducationPackageClassesIdAndEducationPackageLessonsId(
+                        request.getEducationPackageClassesId(),request.getEducationPackageLessonsId());
+        if(educationPackageLessonTeacher.isPresent()){
+            String oldTeacherName = educationPackageLessonTeacher.get().getUsers().getFirstName()+" "+educationPackageLessonTeacher.get().getUsers().getLastName();
+            educationPackageLessonTeacher.get().setUsers(user.get());
+            educationPackageLessonTeacherDao.save(educationPackageLessonTeacher.get());
+            return new Result<>(true,200,String.format(
+                    "%s sınıfının %s dersi öğretmenin güncellendi. Önceki eğitmen: %s , Yeni eğitmen: %s",
+                    educationPackageLessonTeacher.get().getEducationPackageClasses().getName(),
+                    educationPackageLessonTeacher.get().getEducationPackageLessons().getLessonExam().getLesson().getName(),
+                    oldTeacherName,
+                    user.get().getFirstName()+" "+user.get().getLastName()
+            ));
+        }
+        EducationPackageLessonTeacher entity = EducationPackageLessonTeacher.builder()
+                .users(user.get())
+                .educationPackageLessons(lessons.get())
+                .educationPackageClasses(classes.get())
+                .build();
+        educationPackageLessonTeacherDao.save(entity);
+        return new Result<>(true,200,String.format("%s sınıfının %s dersine %s eğitmenin atanmıştır.",
+                classes.get().getName(),
+                lessons.get().getLessonExam().getLesson().getName(),
+                user.get().getFirstName()+" "+user.get().getLastName()
+        ));
+    }
     private boolean applyFilter(EducationPackage educationPackage, String userRole, boolean isAuthenticated, UUID userId) {
         int quota = educationPackage.getQuota();
         int subscriptionCount = educationPackageSubscriptionDao.findAllByEducationPackageId(educationPackage.getId()).size();

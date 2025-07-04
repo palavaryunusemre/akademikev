@@ -68,4 +68,8 @@ public class EducationPackageController {
     public ResponseEntity<Result<String>> updateEducationPackageClassesTime(@Valid @RequestBody UpdateEducationPackageClassesTimeRequest request){
         return ResponseEntity.ok(educationPackageService.updateEducationPackageClassesTime(request));
     }
+    @PostMapping(ASSIGN_LESSON_TEACHER)
+    public ResponseEntity<Result<String>> assignTeacherToLesson(@Valid @RequestBody AssignTeacherToLessonRequest request){
+        return ResponseEntity.ok(educationPackageService.assignTeacherToLesson(request));
+    }
 }

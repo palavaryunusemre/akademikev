@@ -22,4 +22,5 @@ public interface EducationPackageService {
     DataResult<List<EducationPackageClassesOutput>> getEducationPackageClasses();
     Result<String> updateEducationPackageClasses(UpdateEducationPackageClassesRequest request);
     Result<String> updateEducationPackageClassesTime(UpdateEducationPackageClassesTimeRequest request);
+    Result<String> assignTeacherToLesson(AssignTeacherToLessonRequest request);
 }

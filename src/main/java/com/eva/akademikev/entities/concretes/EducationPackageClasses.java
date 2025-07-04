@@ -34,4 +34,8 @@ public class EducationPackageClasses {
     private Date updatedAt;
     @OneToMany(mappedBy = "educationPackageClasses")
     private Set<EducationPackageLessonTime> educationPackageLessonTimes;
+    @OneToMany(mappedBy = "educationPackageClasses")
+    private Set<EducationPackageLessonTeacher> educationPackageLessonTeachers;
+    @OneToMany(mappedBy = "educationPackageClasses")
+    private Set<EducationPackageSubscription> educationPackageSubscriptions;
 }
