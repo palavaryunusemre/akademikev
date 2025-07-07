@@ -23,4 +23,6 @@ public interface EducationPackageLessonTimeDao extends JpaRepository<EducationPa
             "(eplt.date >= :date AND eplt.date < :oneHourAfter)" +
             ")", nativeQuery = true)
     List<EducationPackageLessonTime> control(Long classesId, LocalDateTime date, LocalDateTime oneHourAfter, Long timeId);
+
+    List<EducationPackageLessonTime> findAllByEducationPackageClassesId(Long id);
 }

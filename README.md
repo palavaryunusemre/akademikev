@@ -171,4 +171,12 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Eğitim paketleri sınıfları için eğitmen ataması ve atanan eğitmenin değiştirilmesi eklendi.
 - Eğitim paketleri sınıf bilgileri gösterilirken eğitmen ad soyad bilgisi eklendi.
 
+### v1.0.10.4
+- Eğitim paketleri sınıflarına öğrencilerin atanması.
+- getEducationPackageClasses methodu parametre alacak şekilde güncellendi.
+- getEducationPackageClasses methodu sadece sınıf verileri dönüyor. Sınıfın ders takvimi response içerisinden çıkarıldı.
+- getEducationPackageClasses methodu öğrenciler içinde kendi sınıflarının bilgilerini gösterecek şekilde ayarlandı.
+- getEducationPackageClasses methodu öğretmenler içinde kendi sınıflarının bilgilerini gösterecek şekilde ayarlandı.
+- getLessonTimes methodu ile sınıfların ders takvimlerine erişim sağlanması ayarlandı.
+
 

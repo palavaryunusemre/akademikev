@@ -4,6 +4,7 @@ import com.eva.akademikev.business.abstracts.EducationPackageService;
 import com.eva.akademikev.entities.concretes.EducationPackageLessons;
 import com.eva.akademikev.types.dtos.output.EducationPackageClassesOutput;
 import com.eva.akademikev.types.dtos.output.EducationPackageLessonOutput;
+import com.eva.akademikev.types.dtos.output.EducationPackageLessonTimeOutput;
 import com.eva.akademikev.types.dtos.output.EducationPackageOutput;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonInputs;
@@ -57,8 +58,8 @@ public class EducationPackageController {
         return ResponseEntity.ok(educationPackageService.createClasses(request));
     }
     @GetMapping(GET_EDUCATION_PACKAGE_CLASSES)
-    public ResponseEntity<DataResult<List<EducationPackageClassesOutput>>> getEducationPackageClasses(){
-        return ResponseEntity.ok(educationPackageService.getEducationPackageClasses());
+    public ResponseEntity<DataResult<List<EducationPackageClassesOutput>>> getEducationPackageClasses(@RequestParam Long id){
+        return ResponseEntity.ok(educationPackageService.getEducationPackageClasses(id));
     }
     @PutMapping(UPDATE_EDUCATION_PACKAGE_CLASSES)
     public ResponseEntity<Result<String>> updateEducationPackageClasses(@Valid @RequestBody UpdateEducationPackageClassesRequest request){
@@ -71,5 +72,13 @@ public class EducationPackageController {
     @PostMapping(ASSIGN_LESSON_TEACHER)
     public ResponseEntity<Result<String>> assignTeacherToLesson(@Valid @RequestBody AssignTeacherToLessonRequest request){
         return ResponseEntity.ok(educationPackageService.assignTeacherToLesson(request));
+    }
+    @PostMapping(ASSIGN_CLASS_STUDENT)
+    public ResponseEntity<Result<String>> assignStudentToClasses(@Valid @RequestBody AssignStudentToClassesRequest request){
+        return ResponseEntity.ok(educationPackageService.assignStudentToClasses(request));
+    }
+    @GetMapping(GET_LESSON_TIMES)
+    public ResponseEntity<DataResult<List<EducationPackageLessonTimeOutput>>> getLessonTimes(@RequestParam Long id){
+        return ResponseEntity.ok(educationPackageService.getLessonTimes(id));
     }
 }

@@ -25,6 +25,9 @@ public class EducationPackageSubscription {
     @ManyToOne
     @JoinColumn(name = "education_package", nullable = false)
     private EducationPackage educationPackage;
+    @ManyToOne
+    @JoinColumn(name = "educationPackageClasses")
+    private EducationPackageClasses educationPackageClasses;
     @CreationTimestamp
     @Column(updatable = false, name="created_at")
     private Date createdAt;

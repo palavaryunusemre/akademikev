@@ -11,4 +11,8 @@ public interface EducationPackageSubscriptionDao extends JpaRepository<Education
     List<EducationPackageSubscription> findAllByEducationPackageId(Long id);
 
     Optional<EducationPackageSubscription> findByUsersIdAndEducationPackageId(UUID currentUserId, Long id);
+
+    List<EducationPackageSubscription> findAllByEducationPackageClassesId(Long classesId);
+
+    Optional<EducationPackageSubscription> findByEducationPackageClassesIdAndUsersId(Long id, UUID currentUserId);
 }

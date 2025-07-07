@@ -18,5 +18,4 @@ public class EducationPackageClassesOutput {
     private Integer lessonTime;
     private Long educationPackageId;
     private String educationPackageName;
-    private List<EducationPackageLessonTimeOutput> educationPackageLessonTimeOutputList;
 }
