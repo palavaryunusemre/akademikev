@@ -167,4 +167,8 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Sınıf bilgilerini güncelleme.
 - Sınıf ders saatinin güncellenmesi.
 
+### v1.0.10.3
+- Eğitim paketleri sınıfları için eğitmen ataması ve atanan eğitmenin değiştirilmesi eklendi.
+- Eğitim paketleri sınıf bilgileri gösterilirken eğitmen ad soyad bilgisi eklendi.
+
 
