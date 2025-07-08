@@ -1,35 +1,39 @@
 package com.eva.akademikev.business.concretes;
 
 import com.eva.akademikev.business.abstracts.MeetingService;
-import com.eva.akademikev.dataAccess.abstracts.MeetingDao;
-import com.eva.akademikev.dataAccess.abstracts.TeacherClassTimeDao;
-import com.eva.akademikev.dataAccess.abstracts.UserDao;
-import com.eva.akademikev.entities.concretes.Meeting;
-import com.eva.akademikev.entities.concretes.TeacherClassTimes;
-import com.eva.akademikev.entities.concretes.User;
+import com.eva.akademikev.dataAccess.abstracts.*;
+import com.eva.akademikev.entities.concretes.*;
 import com.eva.akademikev.enums.Roles;
 import com.eva.akademikev.services.concretes.BBBMeetingService;
 import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.types.dtos.output.GetMeetingOutput;
+import com.eva.akademikev.types.dtos.output.MeetingRecordOutput;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.response.CreateBBBMeetingResponse;
 import com.eva.akademikev.types.response.MeetingResponse;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.xml.sax.SAXException;
 
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.xpath.XPathExpressionException;
+import java.io.IOException;
+import java.net.CookieManager;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +44,9 @@ public class MeetingManager implements MeetingService {
     private final MeetingDao meetingDao;
     private final CurrentUserService currentUserService;
     private final TeacherClassTimeDao teacherClassTimeDao;
+    private final StudentTeacherDao studentTeacherDao;
+    private final TeacherLessonDao teacherLessonDao;
+    private final EducationPackageLessonTimeDao educationPackageLessonTimeDao;
     @Value("${bbb.duration}")
     private String duration;
     @Value("${frontend.base.url}")
@@ -47,86 +54,56 @@ public class MeetingManager implements MeetingService {
     @Override
     public DataResult<?> createMeeting(CreateMeetingRequest request) {
         if (!meetingDao.findByIsActiveTrueAndTeacher(request.getTeacherId()).isEmpty()) {
-            return new DataResult<Object>(false, 5005, "Aktif toplantınız varken başka toplantı başlatamazsınız!.");
+            return new DataResult<>(false, 5005, "Aktif toplantınız varken başka toplantı başlatamazsınız!.");
         }
-        LocalDateTime classTime = teacherClassTimeDao.findById(request.getClassTimeId()).getDate();
-        LocalDateTime now = LocalDateTime.now();
-        if (now.isBefore(classTime.minusMinutes(5)) ||
-                now.isAfter(classTime.plusMinutes(60))) {
-            return new DataResult<>(false, 5005, "Toplantı şimdi başlatılamaz. Geçerli zaman: "+now+" Toplantının başlangınç zamanı: "+classTime);
+        if(request.getClassTimeId() != null && request.getEducationPackageLessonTimeId() == null){
+            Optional<TeacherClassTimes> classTimes = teacherClassTimeDao.findById(request.getClassTimeId());
+            if(classTimes.isEmpty()){
+                return new DataResult<>(false,5005,"Geçersiz ders!");
+            } else {
+                LocalDateTime classTime = classTimes.get().getDate();
+                LocalDateTime now = LocalDateTime.now();
+                if (now.isBefore(classTime.minusMinutes(5)) ||
+                        now.isAfter(classTime.plusMinutes(60))) {
+                    return new DataResult<>(false, 5005, "Toplantı şimdi başlatılamaz. Geçerli zaman: "+now+" Toplantının başlangınç zamanı: "+classTime);
+                }
+                Optional<Meeting> meeting = meetingDao.findByTeacherClassTimesId(request.getClassTimeId());
+                return createMeetingMethod(
+                        classTimes.get(),
+                        null,
+                        meeting.orElse(null),
+                        classTimes.get().getClasses().getQuota(),
+                        classTimes.get().getClasses().getClassName(),
+                        classTimes.get().getDate(),
+                        duration,request.getTeacherId()
+                );
+            }
+        } else if(request.getClassTimeId() == null && request.getEducationPackageLessonTimeId() != null){
+            Optional<EducationPackageLessonTime> educationPackageLessonTime = educationPackageLessonTimeDao.findById(request.getEducationPackageLessonTimeId());
+            if(educationPackageLessonTime.isEmpty())
+                return new DataResult<>(false,5005,"Geçersiz ders!");
+            else {
+                LocalDateTime classTime = educationPackageLessonTime.get().getTime();
+                LocalDateTime now = LocalDateTime.now();
+                if (now.isBefore(classTime.minusMinutes(5)) ||
+                        now.isAfter(classTime.plusMinutes(educationPackageLessonTime.get().getEducationPackageClasses().getLessonTime()))) {
+                    return new DataResult<>(false, 5005, "Toplantı şimdi başlatılamaz. Geçerli zaman: "+now+" Toplantının başlangınç zamanı: "+classTime);
+                }
+                Optional<Meeting> meeting = meetingDao.findByTeacherClassTimesId(request.getClassTimeId());
+                return createMeetingMethod(
+                        null,
+                        educationPackageLessonTime.get(),
+                        meeting.orElse(null),
+                        educationPackageLessonTime.get().getEducationPackageClasses().getQuota(),
+                        educationPackageLessonTime.get().getEducationPackageClasses().getName(),
+                        educationPackageLessonTime.get().getTime(),
+                        educationPackageLessonTime.get().getEducationPackageClasses().getLessonTime().toString(),
+                        request.getTeacherId()
+                );
+            }
+        } else {
+            return new DataResult<>(false, 5005,"Toplantı oluşturulamadı!");
         }
-        Optional<Meeting>  dbMeeting = meetingDao.findByTeacherClassTimesId(request.getClassTimeId());
-        TeacherClassTimes teacherClassTimes = teacherClassTimeDao.findById(request.getClassTimeId());
-        String maxParticipants = dbMeeting.isPresent()
-                ? dbMeeting.get().getParticipants().toString()
-                : String.valueOf(teacherClassTimes.getClasses().getQuota() + 1);
-        String meetingId = dbMeeting.isPresent()
-                ? dbMeeting.get().getMeetingId()
-                : "meeting-" + UUID.randomUUID().toString();
-        String bbbRequestAttendeePw = dbMeeting.isPresent()
-                ? dbMeeting.get().getAttendeePassword()
-                : UUID.randomUUID().toString().substring(0, 8);
-        String className = dbMeeting.isPresent()
-                ? dbMeeting.get().getTeacherClassTimes().getClasses().getClassName()
-                : teacherClassTimes.getClasses().getClassName();
-        String welcomeMessage = dbMeeting.isPresent()
-                ? dbMeeting.get().getWelcomeMessage()
-                : className + " derse hoş geldiniz.";
-        LocalDateTime startTime = dbMeeting.isPresent()
-                ? dbMeeting.get().getStartTime()
-                : teacherClassTimes.getDate();
-        LocalDateTime endTime = dbMeeting.isPresent()
-                ? dbMeeting.get().getEndTime()
-                : startTime.plusMinutes(Long.parseLong(duration));
-        long durationInMinutes = dbMeeting.isPresent()
-                ? dbMeeting.get().getDuration()
-                : 0;
-        String moderatorPw = dbMeeting.isPresent()
-                ? dbMeeting.get().getModeratorPassword()
-                : UUID.randomUUID().toString().substring(0, 8);
-
-        LocalDateTime meetingStartTime = LocalDateTime.now();
-
-        CreateBBBMeetingRequest bbbRequest = CreateBBBMeetingRequest.builder()
-                .meetingName(URLEncoder.encode(className, StandardCharsets.UTF_8))
-                .meetingId(meetingId)
-                .moderatorPw(moderatorPw)
-                .attendeePw(bbbRequestAttendeePw)
-                .recordable(false)
-                .welcomeMessage(URLEncoder.encode(welcomeMessage, StandardCharsets.UTF_8))
-                .duration(Duration.between(meetingStartTime, endTime).toMinutes())
-                .maxParticipants(maxParticipants)
-                .build();
-
-        CreateBBBMeetingResponse bbbResponse = bbbMeetingService.createMeeting(bbbRequest);
-
-        if (!"SUCCESS".equals(bbbResponse.getReturnCode())) {
-            return new DataResult<>(null, false, 5005);
-        }
-        if(dbMeeting.isPresent()) {
-            dbMeeting.get().setActive(true);
-            dbMeeting.get().setStartTime(meetingStartTime);
-            meetingDao.save(dbMeeting.get());
-            return new DataResult<>(createMeetingResponse(dbMeeting.get()), true, 200);
-        }
-        Meeting meeting = Meeting.builder()
-                .meetingId(meetingId)
-                .meetingName(className)
-                .moderatorPassword(bbbResponse.getModeratorPassword())
-                .attendeePassword(bbbResponse.getAttendeePassword())
-                .startTime(meetingStartTime)
-                .endTime(endTime)
-                .duration(durationInMinutes)
-                .isActive(true)
-                .teacher(userDao.getUserById(request.getTeacherId()))
-                .isRecordable(false)
-                .welcomeMessage(welcomeMessage)
-                .teacherClassTimes(teacherClassTimes)
-                .build();
-
-        Meeting savedMeeting = meetingDao.save(meeting);
-
-        return new DataResult<>(createMeetingResponse(savedMeeting), true, 200);
     }
     @Transactional
     @Override
@@ -156,7 +133,7 @@ public class MeetingManager implements MeetingService {
     public Result<String> joinMeeting(ReJoinMeetingRequest request) {
         Optional<Meeting> meeting = meetingDao.findById(request.getMeetingId());
         if (meeting.isEmpty()) {
-            return new Result<>(false, 5005, "Toplantı aktif değil.");
+            return new Result<>(false, 5005, "Geçersiz toplantı!");
         }
 
         User user = userDao.getUserById(request.getUserId());
@@ -193,6 +170,53 @@ public class MeetingManager implements MeetingService {
         return bbbMeetingService.leaveMeeting(meetingId);
     }
     @Override
+    public DataResult<List<MeetingRecordOutput>> getMeetingRecord(){
+        UUID userId = currentUserService.getCurrentUserId();
+        if (userId == null)
+            return new DataResult<>(false, 5005, "Geçersiz kullanıcı!");
+
+        Optional<User> user = userDao.findById(userId);
+        if (user.isEmpty())
+            return new DataResult<>(false, 5005, "Geçersiz kullanıcı!");
+        List<StudentTeacher> studentTeachers = studentTeacherDao.findAllByUserStudentId(user.get().getId());
+        Set<Integer> classIds = studentTeachers.stream()
+                .map(StudentTeacher::getSubscription)
+                .filter(subscription -> subscription != null && subscription.getClasses() != null)
+                .map(Subscription::getClasses)
+                .map(Classes::getId)
+                .collect(Collectors.toSet());
+        List<Meeting> meetings = classIds.stream()
+                .flatMap(classId -> meetingDao.findAllByTeacherClassTimesClassesId(classId).stream())
+                .toList();
+        List<MeetingRecordOutput> outputs = new ArrayList<>();
+        for (Meeting meeting : meetings) {
+            List<String> link = bbbMeetingService.getRecordingPlaybackLinks(meeting.getMeetingId());
+            if (!link.isEmpty()) {
+                MeetingRecordOutput output = MeetingRecordOutput.builder()
+                        .id(meeting.getId())
+                        .meetingName(meeting.getMeetingName())
+                        .duration(meeting.getDuration())
+                        .lessonName(teacherLessonDao.findFirstByUserTeacherId(meeting.getTeacher().getId()).get().getLessonExam().getLesson().getName())
+                        .examName(meeting.getTeacherClassTimes().getClasses().getSubExam().getName())
+                        .teacherName(meeting.getTeacher().getNickName())
+                        .className(meeting.getTeacherClassTimes().getClasses().getClassName())
+                        .meetingTime(meeting.getStartTime())
+                        .build();
+                outputs.add(output);
+            }
+        }
+        return new DataResult<>(outputs,true, 200);
+    }
+    @Override
+    public void streamMeetingVideo(Long meetingId, HttpServletResponse servletResponse) {
+        Optional<Meeting> meeting = meetingDao.findById(meetingId);
+        if (meeting.isPresent()) {
+            bbbMeetingService.streamMeetingVideo(meeting.get().getMeetingId(), servletResponse);
+        } else {
+            servletResponse.setStatus(HttpServletResponse.SC_NOT_FOUND);
+        }
+    }
+    @Override
     public ResponseEntity<?> endMeetingForAll(String meetingId) {
         return bbbMeetingService.endMeetingForAll(meetingId);
     }
@@ -212,5 +236,80 @@ public class MeetingManager implements MeetingService {
                 .meetingName(meeting.getMeetingName())
                 .joinUrl(joinUrl)
                 .build();
+    }
+    private DataResult<?> createMeetingMethod(TeacherClassTimes teacherClassTimes, EducationPackageLessonTime educationPackageLessonTime,
+                                              Meeting meeting,Integer quota,
+                                              String requestClassName, LocalDateTime sTime,String duration,UUID teacherId){
+
+        String maxParticipants = meeting != null
+                ? meeting.getParticipants().toString()
+                : String.valueOf(quota + 1);
+        String meetingId = meeting != null
+                ? meeting.getMeetingId()
+                : "meeting-" + UUID.randomUUID().toString();
+        String bbbRequestAttendeePw = meeting != null
+                ? meeting.getAttendeePassword()
+                : UUID.randomUUID().toString().substring(0, 8);
+        String className = meeting != null
+                ? meeting.getTeacherClassTimes().getClasses().getClassName()
+                : requestClassName;
+        String welcomeMessage = meeting !=null
+                ? meeting.getWelcomeMessage()
+                : className + " derse hoş geldiniz.";
+        LocalDateTime startTime = meeting != null
+                ? meeting.getStartTime()
+                : sTime;
+        LocalDateTime endTime = meeting != null
+                ? meeting.getEndTime()
+                : startTime.plusMinutes(Long.parseLong(duration));
+        long durationInMinutes = meeting != null
+                ? meeting.getDuration()
+                : 0;
+        String moderatorPw = meeting != null
+                ? meeting.getModeratorPassword()
+                : UUID.randomUUID().toString().substring(0, 8);
+
+        LocalDateTime meetingStartTime = LocalDateTime.now();
+
+        CreateBBBMeetingRequest bbbRequest = CreateBBBMeetingRequest.builder()
+                .meetingName(URLEncoder.encode(className, StandardCharsets.UTF_8))
+                .meetingId(meetingId)
+                .moderatorPw(moderatorPw)
+                .attendeePw(bbbRequestAttendeePw)
+                .recordable(false)
+                .welcomeMessage(URLEncoder.encode(welcomeMessage, StandardCharsets.UTF_8))
+                .duration(Duration.between(meetingStartTime, endTime).toMinutes())
+                .maxParticipants(maxParticipants)
+                .build();
+
+        CreateBBBMeetingResponse bbbResponse = bbbMeetingService.createMeeting(bbbRequest);
+
+        if (!"SUCCESS".equals(bbbResponse.getReturnCode())) {
+            return new DataResult<>(null, false, 5005);
+        }
+        if(meeting != null) {
+            meeting.setActive(true);
+            meeting.setStartTime(meetingStartTime);
+            meetingDao.save(meeting);
+            return new DataResult<>(createMeetingResponse(meeting), true, 200);
+        }
+        Meeting newMeeting = Meeting.builder()
+                .meetingId(meetingId)
+                .meetingName(className)
+                .moderatorPassword(bbbResponse.getModeratorPassword())
+                .attendeePassword(bbbResponse.getAttendeePassword())
+                .startTime(meetingStartTime)
+                .endTime(endTime)
+                .duration(durationInMinutes)
+                .isActive(true)
+                .teacher(userDao.getUserById(teacherId))
+                .isRecordable(false)
+                .welcomeMessage(welcomeMessage)
+                .teacherClassTimes(teacherClassTimes)
+                .educationPackageLessonTime(educationPackageLessonTime)
+                .build();
+
+        Meeting savedMeeting = meetingDao.save(newMeeting);
+        return new DataResult<>(createMeetingResponse(savedMeeting), true, 200);
     }
 }

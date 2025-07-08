@@ -179,4 +179,9 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - getEducationPackageClasses methodu öğretmenler içinde kendi sınıflarının bilgilerini gösterecek şekilde ayarlandı.
 - getLessonTimes methodu ile sınıfların ders takvimlerine erişim sağlanması ayarlandı.
 
+### v.1.0.10.5
+- Meeting tablosuna educationPackageLessonTime eklendi.
+- Meeting tablosundaki teacherClassTimes alanı nullable ayarlandı.
+- Create meeting metodu düzenlendi. Eğitim paketleri içinde toplantı açılabilmesi sağlandı.
+
 

@@ -74,8 +74,12 @@
         private Long duration;  // Toplantı süresi (dakika)
 
         @ManyToOne
-        @JoinColumn(name = "teacher_class_times",nullable = false)
+        @JoinColumn(name = "teacher_class_times")
         private TeacherClassTimes teacherClassTimes;
+
+        @ManyToOne
+        @JoinColumn(name = "educationPackageLessonTime")
+        private EducationPackageLessonTime educationPackageLessonTime;
 
         @CreationTimestamp
         @Column(updatable = false)

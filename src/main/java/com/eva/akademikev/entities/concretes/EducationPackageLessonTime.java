@@ -9,6 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.Set;
 
 @Builder
 @AllArgsConstructor
@@ -33,4 +34,6 @@ public class EducationPackageLessonTime {
     @CreationTimestamp
     @Column(name = "updated_at")
     private Date updatedAt;
+    @OneToMany(mappedBy = "educationPackageLessonTime")
+    private Set<Meeting> meetings;
 }

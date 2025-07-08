@@ -15,6 +15,6 @@ import java.util.UUID;
 public class CreateMeetingRequest {
     @EntityExists(entity = User.class, message = "Geçersiz kullanıcı.")
     private UUID teacherId;
-    @EntityExists(entity = TeacherClassTimes.class,message = "Geçersiz sınıf")
-    private int classTimeId;
+    private Integer classTimeId;
+    private Long educationPackageLessonTimeId;
 }
