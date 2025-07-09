@@ -184,4 +184,7 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Meeting tablosundaki teacherClassTimes alanı nullable ayarlandı.
 - Create meeting metodu düzenlendi. Eğitim paketleri içinde toplantı açılabilmesi sağlandı.
 
+### v1.0.10.6
+- Öğrenci ve öğretmenlerin aktif toplantılarını görürken, eğitim paketlerine ait toplantılarında görmeleri sağlandı.
+
 
