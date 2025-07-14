@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface EducationPackageLessonTimeDao extends JpaRepository<EducationPackageLessonTime,Long> {
-    boolean existsByTimeAndEducationPackageLessonsId(LocalDateTime lessonTime, Long lessonId);
+    boolean existsByTimeAndEducationPackageClassesId(LocalDateTime lessonTime, Long classesId);
     @Query(value = "SELECT eplt.* FROM education_package_lesson_time eplt " +
             "JOIN education_package_classes epc ON eplt.education_package_classes = epc.id " +
             "WHERE epc.id = :classesId " +

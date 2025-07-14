@@ -14,7 +14,6 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Data
 public class EducationPackageLessonTimeInput {
-    @ValidMonthlySchedule
     private LocalDateTime time;
     @NotNull(message = "Eğitim saati için ders belirtilmelidir!")
     private Long educationPackageLessonId;

@@ -187,4 +187,7 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.0.10.6
 - Öğrenci ve öğretmenlerin aktif toplantılarını görürken, eğitim paketlerine ait toplantılarında görmeleri sağlandı.
 
+### v1.0.10.7
+- Eğitim paketleri sınıf oluşturulurken ek kontroller eklendi.
+
 
