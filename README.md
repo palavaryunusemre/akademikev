@@ -190,4 +190,8 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.0.10.7
 - Eğitim paketleri sınıf oluşturulurken ek kontroller eklendi.
 
+### v1.0.10.8
+- getEducationPackageClasses api'sinin response içerisine `studentCount` parametresi eklendi.
+- EducationPackageLessonTimeDao içerisinde control sorgusundaki sorun giderildi.
+
 

@@ -18,9 +18,9 @@ public interface EducationPackageLessonTimeDao extends JpaRepository<EducationPa
             "WHERE epc.id = :classesId " +
             "AND eplt.id != :timeId " +
             "AND (" +
-            "(eplt.time <= :date AND eplt.date + INTERVAL '1 hour' > :date) OR " +
-            "(eplt.time < :oneHourAfter AND eplt.date + INTERVAL '1 hour' >= :oneHourAfter) OR " +
-            "(eplt.date >= :date AND eplt.date < :oneHourAfter)" +
+            "(eplt.time <= :date AND eplt.time + INTERVAL '1 hour' > :date) OR " +
+            "(eplt.time < :oneHourAfter AND eplt.time + INTERVAL '1 hour' >= :oneHourAfter) OR " +
+            "(eplt.time >= :date AND eplt.time < :oneHourAfter)" +
             ")", nativeQuery = true)
     List<EducationPackageLessonTime> control(Long classesId, LocalDateTime date, LocalDateTime oneHourAfter, Long timeId);
 

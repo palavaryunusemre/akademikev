@@ -220,7 +220,8 @@ public class EducationPackageManager implements EducationPackageService {
                             output.getQuota(),
                             output.getLessonTime(),
                             output.getEducationPackage().getId(),
-                            output.getEducationPackage().getPackageName()
+                            output.getEducationPackage().getPackageName(),
+                            educationPackageSubscriptionDao.findAllByEducationPackageClassesId(output.getId()).size()
                         )
                 ).collect(Collectors.toList());
         return new DataResult<>(outputs,true,200);
