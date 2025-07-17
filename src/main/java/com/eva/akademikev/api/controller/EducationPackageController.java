@@ -2,10 +2,7 @@ package com.eva.akademikev.api.controller;
 
 import com.eva.akademikev.business.abstracts.EducationPackageService;
 import com.eva.akademikev.entities.concretes.EducationPackageLessons;
-import com.eva.akademikev.types.dtos.output.EducationPackageClassesOutput;
-import com.eva.akademikev.types.dtos.output.EducationPackageLessonOutput;
-import com.eva.akademikev.types.dtos.output.EducationPackageLessonTimeOutput;
-import com.eva.akademikev.types.dtos.output.EducationPackageOutput;
+import com.eva.akademikev.types.dtos.output.*;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonInputs;
 import com.eva.akademikev.utilities.result.DataResult;
@@ -80,5 +77,9 @@ public class EducationPackageController {
     @GetMapping(GET_LESSON_TIMES)
     public ResponseEntity<DataResult<List<EducationPackageLessonTimeOutput>>> getLessonTimes(@RequestParam Long id){
         return ResponseEntity.ok(educationPackageService.getLessonTimes(id));
+    }
+    @GetMapping(GET_TEACHERS)
+    public ResponseEntity<DataResult<List<TeachersOutput>>> getTeachers(@RequestParam Integer id){
+        return ResponseEntity.ok(educationPackageService.getTeachers(id));
     }
 }

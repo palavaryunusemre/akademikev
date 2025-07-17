@@ -409,13 +409,13 @@ public class TeacherManager implements TeacherService {
 
         return new DataResult<>(results.stream()
                 .map(row -> {
-                    String firstName = (String) row[0];
-                    String lastName = (String) row[1];
-                    String subExams = (String) row[2];
-                    String lessonName = (String) row[3];
-                    String pictureUrl = (String) row[4];
+                    String firstName = (String) row[1];
+                    String lastName = (String) row[2];
+                    String subExams = (String) row[3];
+                    String lessonName = (String) row[4];
+                    String pictureUrl = (String) row[5];
 
-                    return new TeachersOutput(firstName, lastName, subExams, lessonName, pictureUrl);
+                    return new TeachersOutput(null,firstName, lastName, subExams, lessonName, pictureUrl);
                 })
                 .collect(Collectors.toList()), true, 200);
     }

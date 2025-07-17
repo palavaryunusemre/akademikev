@@ -74,7 +74,7 @@ public class SecurityConfig {
                                 TEACHER + CREATE_CV
                         ).hasAnyAuthority("TEACHER")
                         .requestMatchers(MEETING + CREATE_MEETING, MEETING + TEACHER_REJOIN_MEETING).hasAnyAuthority("ADMIN", "TEACHER")
-                        .anyRequest().permitAll())
+                        .anyRequest().authenticated())
                 .oauth2Login(oauth2 -> oauth2.disable())
                 .exceptionHandling(exceptionHandling -> exceptionHandling
                         .accessDeniedPage("/index.html"))

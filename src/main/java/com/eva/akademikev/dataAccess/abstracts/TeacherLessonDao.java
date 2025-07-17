@@ -33,4 +33,6 @@ public interface TeacherLessonDao extends JpaRepository<TeacherLesson,Integer> {
     List<TeacherLesson> findAllByUserTeacherId(UUID teacherId);
 
     Optional<TeacherLesson> findByUserTeacherIdAndLessonExamLessonId(UUID id, int i);
+
+    List<TeacherLesson> findAllByLessonExamIdAndUserTeacherSuperActivate(Integer id,Boolean superActivate);
 }

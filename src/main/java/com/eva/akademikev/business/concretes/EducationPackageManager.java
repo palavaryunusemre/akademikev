@@ -7,10 +7,7 @@ import com.eva.akademikev.enums.ProductStatusEnum;
 import com.eva.akademikev.enums.Roles;
 import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonTimeInput;
-import com.eva.akademikev.types.dtos.output.EducationPackageClassesOutput;
-import com.eva.akademikev.types.dtos.output.EducationPackageLessonOutput;
-import com.eva.akademikev.types.dtos.output.EducationPackageLessonTimeOutput;
-import com.eva.akademikev.types.dtos.output.EducationPackageOutput;
+import com.eva.akademikev.types.dtos.output.*;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonInputs;
 import com.eva.akademikev.utilities.result.DataResult;
@@ -38,6 +35,7 @@ public class EducationPackageManager implements EducationPackageService {
     private final EducationPackageLessonTimeDao educationPackageLessonTimeDao;
     private final UserDao userDao;
     private final EducationPackageLessonTeacherDao educationPackageLessonTeacherDao;
+    private final TeacherLessonDao teacherLessonDao;
     @Override
     public Result<String> create(CreateEducationPackageRequest request) {
         Optional<EducationPackage> educationPackage = educationPackageDao.findByPackageName(request.getPackageName());
@@ -316,7 +314,7 @@ public class EducationPackageManager implements EducationPackageService {
         if(subscriptions.size() >= classes.get().getQuota())
             return new Result<>(false,5005,"Bu sınıfın kontenjanı dolmuştur!");
 
-        List<EducationPackageSubscription> students = educationPackageSubscriptionDao.findAllByEducationPackageClassesId(null);
+        List<EducationPackageSubscription> students = educationPackageSubscriptionDao.findAllByEducationPackageClassesIdAndEducationPackageId(null,classes.get().getEducationPackage().getId());
         if (students.isEmpty()) {
             return new Result<>(false, 5005, "Kaydı yapılacak öğrenci bulunamadı!");
         }
@@ -361,6 +359,26 @@ public class EducationPackageManager implements EducationPackageService {
                             educationPackageLessonTeacher.map(packageLessonTeacher -> packageLessonTeacher.getUsers().getFirstName() + " " + packageLessonTeacher.getUsers().getLastName()).orElse(null)
                             );
                 }
+        ).collect(Collectors.toList());
+        return new DataResult<>(outputs,true,200);
+    }
+    @Override
+    public DataResult<List<TeachersOutput>> getTeachers(Integer id) {
+        Optional<LessonExam> lessonExam = lessonExamDao.findById(id);
+        if(lessonExam.isEmpty())
+            return new DataResult<>(false,5005,"Geçersiz sınav!");
+        List<TeacherLesson> teacherLessons = teacherLessonDao.findAllByLessonExamIdAndUserTeacherSuperActivate(id,true);
+        if(teacherLessons.isEmpty())
+            return new DataResult<>(null,true,200);
+        List<TeachersOutput> outputs = teacherLessons.stream().map(
+                index-> new TeachersOutput(
+                        index.getUserTeacher().getId(),
+                        index.getUserTeacher().getFirstName(),
+                        index.getUserTeacher().getLastName(),
+                        index.getLessonExam().getSubExam().getName(),
+                        index.getLessonExam().getLesson().getName(),
+                        index.getUserTeacher().getPictureUrl()
+                )
         ).collect(Collectors.toList());
         return new DataResult<>(outputs,true,200);
     }

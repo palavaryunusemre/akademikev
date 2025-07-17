@@ -199,7 +199,8 @@ public interface UserDao extends JpaRepository<User, UUID> {
     StudentInformationResponse studentInformation(UUID id);
 
     @Query(value = """
-                SELECT 
+                SELECT
+                    u.id, 
                     u.first_name AS firstName,
                     SUBSTRING(u.last_name, 1, 1) || '.' AS lastName,
                     STRING_AGG(DISTINCT se.name, ' - ') AS subExams,

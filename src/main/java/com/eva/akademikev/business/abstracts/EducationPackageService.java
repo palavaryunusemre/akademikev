@@ -1,9 +1,6 @@
 package com.eva.akademikev.business.abstracts;
 
-import com.eva.akademikev.types.dtos.output.EducationPackageClassesOutput;
-import com.eva.akademikev.types.dtos.output.EducationPackageLessonOutput;
-import com.eva.akademikev.types.dtos.output.EducationPackageLessonTimeOutput;
-import com.eva.akademikev.types.dtos.output.EducationPackageOutput;
+import com.eva.akademikev.types.dtos.output.*;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonInputs;
 import com.eva.akademikev.utilities.result.DataResult;
@@ -26,4 +23,5 @@ public interface EducationPackageService {
     Result<String> assignTeacherToLesson(AssignTeacherToLessonRequest request);
     Result<String> assignStudentToClasses(AssignStudentToClassesRequest request);
     DataResult<List<EducationPackageLessonTimeOutput>> getLessonTimes(Long id);
+    DataResult<List<TeachersOutput>> getTeachers(Integer id);
 }

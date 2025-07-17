@@ -194,4 +194,9 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - getEducationPackageClasses api'sinin response içerisine `studentCount` parametresi eklendi.
 - EducationPackageLessonTimeDao içerisinde control sorgusundaki sorun giderildi.
 
+### v1.0.10.9
+- TeachersOutput içerisinde id parametresi eklendi.
+- Sınıflara öğretmenlerin atanmasında sınava ve derse göre öğretmenleri listelenmesi için GET_TEACHERS api'si eklendi.
+- Sınıflara öğrenci atanırken karşılaşılan bir hata düzeltildi.
+
 

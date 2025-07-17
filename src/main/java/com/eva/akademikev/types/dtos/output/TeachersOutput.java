@@ -1,4 +1,6 @@
 package com.eva.akademikev.types.dtos.output;
 
-public record TeachersOutput(String firstName, String lastName, String subExams, String lessonName,String pictureUrl) {
+import java.util.UUID;
+
+public record TeachersOutput(UUID teacherId, String firstName, String lastName, String subExams, String lessonName, String pictureUrl) {
 }
