@@ -55,7 +55,7 @@ public class EducationPackageController {
         return ResponseEntity.ok(educationPackageService.createClasses(request));
     }
     @GetMapping(GET_EDUCATION_PACKAGE_CLASSES)
-    public ResponseEntity<DataResult<List<EducationPackageClassesOutput>>> getEducationPackageClasses(@RequestParam Long id){
+    public ResponseEntity<DataResult<List<EducationPackageClassesOutput>>> getEducationPackageClasses(@RequestParam(required = false) Long id){
         return ResponseEntity.ok(educationPackageService.getEducationPackageClasses(id));
     }
     @PutMapping(UPDATE_EDUCATION_PACKAGE_CLASSES)

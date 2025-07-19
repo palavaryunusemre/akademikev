@@ -356,7 +356,8 @@ public class EducationPackageManager implements EducationPackageService {
                             output.getTime(),
                             output.getEducationPackageLessons().getId(),
                             output.getEducationPackageLessons().getLessonExam().getLesson().getName(),
-                            educationPackageLessonTeacher.map(packageLessonTeacher -> packageLessonTeacher.getUsers().getFirstName() + " " + packageLessonTeacher.getUsers().getLastName()).orElse(null)
+                            educationPackageLessonTeacher.map(packageLessonTeacher -> packageLessonTeacher.getUsers().getFirstName() + " " + packageLessonTeacher.getUsers().getLastName()).orElse(null),
+                            educationPackageLessonTeacher.map(lessonTeacher -> lessonTeacher.getUsers().getId()).orElse(null)
                             );
                 }
         ).collect(Collectors.toList());

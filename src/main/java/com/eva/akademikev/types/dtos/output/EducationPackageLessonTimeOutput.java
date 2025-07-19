@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Builder
 @AllArgsConstructor
@@ -17,4 +18,5 @@ public class EducationPackageLessonTimeOutput {
     private Long educationPackageLessonsId;
     private String educationPackageLessonsName;
     private String teacherName;
+    private UUID teacherId;
 }

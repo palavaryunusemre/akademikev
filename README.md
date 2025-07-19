@@ -199,4 +199,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Sınıflara öğretmenlerin atanmasında sınava ve derse göre öğretmenleri listelenmesi için GET_TEACHERS api'si eklendi.
 - Sınıflara öğrenci atanırken karşılaşılan bir hata düzeltildi.
 
-
+### v1.0.10.10
+- EducationPackageLessonTimeOutput dönüş değerine `teacherId` parametresi eklendi.
+- getEducationPackageClasses api'sinin parametresiz tetiklenmesi sağlandı.
