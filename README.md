@@ -201,4 +201,4 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.0.10.10
 - EducationPackageLessonTimeOutput dönüş değerine `teacherId` parametresi eklendi.
-- getEducationPackageClasses api'sinin parametresiz tetiklenmesi sağlandı.
+- getEducationPackageClasses api'sinin parametresiz tetiklenmesi sağlandı..
