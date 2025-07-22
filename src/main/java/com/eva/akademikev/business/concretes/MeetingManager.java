@@ -75,7 +75,8 @@ public class MeetingManager implements MeetingService {
                         classTimes.get().getClasses().getQuota(),
                         classTimes.get().getClasses().getClassName(),
                         classTimes.get().getDate(),
-                        duration,request.getTeacherId()
+                        duration,
+                        request.getTeacherId()
                 );
             }
         } else if(request.getClassTimeId() == null && request.getEducationPackageLessonTimeId() != null){
@@ -155,13 +156,27 @@ public class MeetingManager implements MeetingService {
         return new Result<>(true, 200, joinUrl);
     }
     @Override
-    public DataResult<List<GetMeetingOutput>> getMeetings(GetUserRequest request) {
-        Roles role = userDao.getUserById(request.getId()).getRole();
-        User requestUser = userDao.getUserById(currentUserService.getCurrentUserId());
-        if (role == Roles.TEACHER && requestUser.getRole() == Roles.STUDENT) {
-            return new DataResult<>(meetingDao.findActiveMeetingsByStudentId(request.getId(), requestUser.getId()), true, 200);
-        } else if (role == Roles.TEACHER && requestUser.getRole() == Roles.TEACHER)
-            return new DataResult<>(meetingDao.findByIsActiveTrueAndTeacher(request.getId()), true, 200);
+    public DataResult<List<GetMeetingOutput>> getMeetings() {
+        Optional<User> requestUser = userDao.findById(currentUserService.getCurrentUserId());
+        if(requestUser.isEmpty())
+            return new DataResult<>(false,5005,"Geçersiz kullanıcı!");
+        if (requestUser.get().getRole() == Roles.STUDENT) {
+            List<Object[]> results = meetingDao.findAllActiveMeetingsByStudentIdWithSubscriptionCheck(requestUser.get().getId());
+
+            List<GetMeetingOutput> outputs =  results.stream()
+                    .map(row -> new GetMeetingOutput(
+                            ((Number) row[0]).longValue(),           // id
+                            (String) row[1],                         // meeting_name
+                            row[2] != null ? ((Number) row[2]).intValue() : null, // teacher_class_times
+                            row[3] != null ? ((Number) row[3]).longValue() : null, // education_package_lesson_time
+                            UUID.fromString(row[4].toString()),      // teacher_id
+                            (String) row[5],                       // teacher_name
+                            row[6] != null ? ((java.sql.Timestamp) row[6]).toLocalDateTime() : null
+                    ))
+                    .collect(Collectors.toList());
+            return new DataResult<>(outputs, true, 200);
+        } else if (requestUser.get().getRole() == Roles.TEACHER)
+            return new DataResult<>(meetingDao.findByIsActiveTrueAndTeacher(requestUser.get().getId()), true, 200);
         else
             return new DataResult<>(null, false, 5005);
     }
@@ -256,12 +271,7 @@ public class MeetingManager implements MeetingService {
         String welcomeMessage = meeting !=null
                 ? meeting.getWelcomeMessage()
                 : className + " derse hoş geldiniz.";
-        LocalDateTime startTime = meeting != null
-                ? meeting.getStartTime()
-                : sTime;
-        LocalDateTime endTime = meeting != null
-                ? meeting.getEndTime()
-                : startTime.plusMinutes(Long.parseLong(duration));
+        LocalDateTime endTime = sTime.plusMinutes(Long.parseLong(duration));
         long durationInMinutes = meeting != null
                 ? meeting.getDuration()
                 : 0;

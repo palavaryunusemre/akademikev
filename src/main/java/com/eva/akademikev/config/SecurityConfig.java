@@ -48,7 +48,7 @@ public class SecurityConfig {
                                 AUTH + TEACHER_RECOURSE,
                                 EDUCATION_PACKAGE+GET_EDUCATION_PACKAGE,
                                 "images/**",
-                                "/actuator/prometheus", // Prometheus uç noktasına izin ver
+                                "/actuator/prometheus",
                                 "/actuator/health"
                         ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()

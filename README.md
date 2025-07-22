@@ -201,4 +201,9 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.0.10.10
 - EducationPackageLessonTimeOutput dönüş değerine `teacherId` parametresi eklendi.
-- getEducationPackageClasses api'sinin parametresiz tetiklenmesi sağlandı..
+- getEducationPackageClasses api'sinin parametresiz tetiklenmesi sağlandı.
+
+### v1.0.10.11
+- Toplantı başlatılırken endTime ve duration parametreleri yanlış hesaplanıyordu. Bu sorun giderildi.
+- Öğrenci aktif canlı derslerini kontrol ederken öğretmene göre kontrol ediyordu. Bunun yerine artık tüm aboneliklerinde ki canlı derslerini tek seferde kontrol ediyor.
+- GetMeetingOutput içerisine `nextLessonTime` parametresi eklendi.
