@@ -207,3 +207,12 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Toplantı başlatılırken endTime ve duration parametreleri yanlış hesaplanıyordu. Bu sorun giderildi.
 - Öğrenci aktif canlı derslerini kontrol ederken öğretmene göre kontrol ediyordu. Bunun yerine artık tüm aboneliklerinde ki canlı derslerini tek seferde kontrol ediyor.
 - GetMeetingOutput içerisine `nextLessonTime` parametresi eklendi.
+
+### v1.0.10.12
+- Response parametrelerindeki date formatlandı.
+- EducationPackageLessonTimeDao içerisindeki control sorgusu optimize edildi.
+- Eğitim paketleri için ders saati değiştirildiğinde öğretmen ve öğrencilere email ile bildirim verilmesi sağlandı.
+- EducationPackageOutput içerisine `studentCount` parametresi eklendi.
+- TeacherClassTimesForCurrentWeekOutput içerisine `educationPackageLessonTimeId` parametresi eklendi.
+- getTeacherWeeklyClass api'si parametresiz çalışacak şekilde düzenlendi.
+- Öğretmenin ders programının içerisine eğitim paketleride eklendi.

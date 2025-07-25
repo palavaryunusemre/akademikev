@@ -57,8 +57,8 @@ public class TeacherController {
         return ResponseEntity.ok(this.teacherService.searchTeachers(request));
     }
     @GetMapping(GET_TEACHER_WEEKLY_CLASS)
-    public ResponseEntity<DataResult<List<TeacherClassTimesForCurrentWeekOutput>>> teacherWeeklyClass(@RequestParam UUID id){
-        return ResponseEntity.ok(this.teacherService.teacherClassTimesForCurrentWeekOutput(id));
+    public ResponseEntity<DataResult<List<TeacherClassTimesForCurrentWeekOutput>>> teacherWeeklyClass(){
+        return ResponseEntity.ok(this.teacherService.teacherClassTimesForCurrentWeekOutput());
     };
     @PostMapping(CREATE_CLASS)
     public ResponseEntity<Result<String>> createClass(@Valid @RequestBody ClassInput request){

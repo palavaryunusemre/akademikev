@@ -85,4 +85,5 @@ public interface MeetingDao extends JpaRepository<Meeting,Long> {
         """, nativeQuery = true)
     List<Object[]> findAllActiveMeetingsByStudentIdWithSubscriptionCheck(UUID studentId);
 
+    Optional<Meeting> findByEducationPackageLessonTimeId(Long educationPackageLessonTimeId);
 }

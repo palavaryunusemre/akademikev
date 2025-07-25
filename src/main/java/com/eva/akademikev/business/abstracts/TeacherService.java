@@ -21,7 +21,7 @@ public interface TeacherService {
     Result<String> updateTeacherActivate(UpdateTeacherActivateRequest request);
     DataResult<List<ActiveTeacherOutput>> getActiveTeacher();
     DataResult<List<TeacherSearchOutput>> searchTeachers(TeacherSearchRequest request);
-    DataResult<List<TeacherClassTimesForCurrentWeekOutput>> teacherClassTimesForCurrentWeekOutput(UUID id);
+    DataResult<List<TeacherClassTimesForCurrentWeekOutput>> teacherClassTimesForCurrentWeekOutput();
     Result<String> createClass(ClassInput request);
     DataResult<List<TeacherSubExamOutput>> getTeacherSubExam(UUID id);
     DataResult<List<TeacherClassOutput>> getTeacherAllClasses(GetUserRequest request);

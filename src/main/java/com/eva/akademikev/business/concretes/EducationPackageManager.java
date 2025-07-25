@@ -5,6 +5,7 @@ import com.eva.akademikev.dataAccess.abstracts.*;
 import com.eva.akademikev.entities.concretes.*;
 import com.eva.akademikev.enums.ProductStatusEnum;
 import com.eva.akademikev.enums.Roles;
+import com.eva.akademikev.services.abstracts.EmailService;
 import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.types.dtos.input.EducationPackageLessonTimeInput;
 import com.eva.akademikev.types.dtos.output.*;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -36,6 +38,7 @@ public class EducationPackageManager implements EducationPackageService {
     private final UserDao userDao;
     private final EducationPackageLessonTeacherDao educationPackageLessonTeacherDao;
     private final TeacherLessonDao teacherLessonDao;
+    private final EmailService emailService;
     @Override
     public Result<String> create(CreateEducationPackageRequest request) {
         Optional<EducationPackage> educationPackage = educationPackageDao.findByPackageName(request.getPackageName());
@@ -177,7 +180,7 @@ public class EducationPackageManager implements EducationPackageService {
         if(!control.isEmpty())
             return new Result<>(false,5005,String.format("%s isimli eğitim paketine ait %s ismi ile sınıf mevcuttur!",educationPackage.get().getPackageName(),request.getName()));
 
-        StringBuilder errorMessage = classesTimeControl(request.getEducationPackageLessonTimeInputs(),educationPackage.get());
+        StringBuilder errorMessage = classesTimeControl(request.getEducationPackageLessonTimeInputs(),educationPackage.get(),request.getLessonTime());
         if (!errorMessage.isEmpty()) {
             return new Result<>(false, 5005, "Ders saatleri hatalı: " + errorMessage.toString());
         }
@@ -242,11 +245,12 @@ public class EducationPackageManager implements EducationPackageService {
     @Transactional
     @Override
     public Result<String> updateEducationPackageClassesTime(UpdateEducationPackageClassesTimeRequest request) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMMM yyyy 'Saat' HH:mm", new Locale("tr", "TR"));
         Optional<EducationPackageLessonTime> educationPackageLessonTime = educationPackageLessonTimeDao.findById(request.getId());
         if(educationPackageLessonTime.isEmpty())
             return new Result<>(false,5005,"Geçersiz zaman verisi!");
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime oneHourAfter = request.getTime().plusHours(1);
+        LocalDateTime oneHourAfter = request.getTime().plusMinutes(educationPackageLessonTime.get().getEducationPackageClasses().getLessonTime());
         if (request.getTime().isBefore(now)) {
             return new Result<>(false, 5005, "Geçmiş tarihli ders tanımlanamaz!");
         }
@@ -257,10 +261,33 @@ public class EducationPackageManager implements EducationPackageService {
                 request.getId()
         ).isEmpty()) {
             return new Result<>(false, 5005,
-                    String.format("%s tarihi için ders tanımlanamaz! Derslerin başlangıç zamanları arasında minimum 1 saat fark olmalıdır!",request.getTime().toString()));
+                    String.format("%s tarihi için ders tanımlanamaz! Derslerin başlangıç zamanları arasında minimum %s dakika fark olmalıdır!",request.getTime().format(formatter), educationPackageLessonTime.get().getEducationPackageClasses().getLessonTime()));
         }
+        LocalDateTime oldDate = educationPackageLessonTime.get().getTime();
         educationPackageLessonTime.get().setTime(request.getTime());
         educationPackageLessonTimeDao.save(educationPackageLessonTime.get());
+        Optional<EducationPackageLessonTeacher> teacher = educationPackageLessonTeacherDao.findByEducationPackageClassesIdAndEducationPackageLessonsId(educationPackageLessonTime.get().getEducationPackageClasses().getId(),educationPackageLessonTime.get().getEducationPackageLessons().getId());
+        if(teacher.isPresent()){
+            MeetingDateUpdateRequest meetingDateUpdateRequest = MeetingDateUpdateRequest.builder()
+                    .className(educationPackageLessonTime.get().getEducationPackageClasses().getEducationPackage().getPackageName()+" paketi "+educationPackageLessonTime.get().getEducationPackageClasses().getName())
+                    .oldDate(oldDate)
+                    .newDate(request.getTime())
+                    .email(teacher.get().getUsers().getEmail())
+                    .userName(teacher.get().getUsers().getFirstName()+" "+teacher.get().getUsers().getLastName())
+                    .build();
+            emailService.sendLessonTimeUpdate(meetingDateUpdateRequest);
+        }
+
+        for(EducationPackageSubscription subscription : educationPackageSubscriptionDao.findAllByEducationPackageId(educationPackageLessonTime.get().getEducationPackageClasses().getEducationPackage().getId())){
+            MeetingDateUpdateRequest meetingDateUpdateRequest = MeetingDateUpdateRequest.builder()
+                    .className(educationPackageLessonTime.get().getEducationPackageClasses().getEducationPackage().getPackageName()+" paketi "+educationPackageLessonTime.get().getEducationPackageClasses().getName())
+                    .oldDate(oldDate)
+                    .newDate(request.getTime())
+                    .email(subscription.getUsers().getEmail())
+                    .userName(subscription.getUsers().getFirstName()+" "+subscription.getUsers().getLastName())
+                    .build();
+            emailService.sendLessonTimeUpdate(meetingDateUpdateRequest);
+        }
         return new Result<>(true,200,"Ders tarihi güncellendi.");
     }
     @Transactional
@@ -399,12 +426,15 @@ public class EducationPackageManager implements EducationPackageService {
     }
     private EducationPackageOutput mapToOutput(EducationPackage educationPackage, String userRole, UUID userId) {
         ProductStatusEnum productStatus = ProductStatusEnum.NONE;
+        Integer studentCount = null;
         if (userRole != null && Roles.STUDENT.toString().equals(userRole) && userId != null) {
             if (educationPackageSubscriptionDao.findByUsersIdAndEducationPackageId(userId, educationPackage.getId()).isPresent()) {
                 productStatus = ProductStatusEnum.SUBSCRIPTION;
             } else if (shoppingCartDao.findByUsersIdAndEducationPackageId(userId, educationPackage.getId()).isPresent()) {
                 productStatus = ProductStatusEnum.BASKET;
             }
+        } else if(userRole != null && Roles.ADMIN.toString().equals(userRole) && userId != null){
+            studentCount = educationPackageSubscriptionDao.findAllByEducationPackageId(educationPackage.getId()).size();
         }
         return new EducationPackageOutput(
                 educationPackage.getId(),
@@ -412,10 +442,11 @@ public class EducationPackageManager implements EducationPackageService {
                 educationPackage.getDescription(),
                 educationPackage.getPrice(),
                 educationPackage.getQuota(),
-                productStatus
+                productStatus,
+                studentCount
         );
     }
-    private StringBuilder classesTimeControl(List<EducationPackageLessonTimeInput> input, EducationPackage educationPackage) {
+    private StringBuilder classesTimeControl(List<EducationPackageLessonTimeInput> input, EducationPackage educationPackage,Integer lessonTime) {
         StringBuilder errorMessage = new StringBuilder();
 
         if (input == null || input.isEmpty()) {
@@ -471,8 +502,8 @@ public class EducationPackageManager implements EducationPackageService {
             LocalDateTime current = sortedTimes.get(i);
             LocalDateTime next = sortedTimes.get(i + 1);
 
-            if (Duration.between(current, next).toHours() < 1) {
-                errorMessage.append("Dersler arasında en az 1 saat ara olmalıdır! ");
+            if (Duration.between(current, next).toMinutes() < lessonTime) {
+                errorMessage.append("Dersler arasında en az "+ lessonTime +" dakika ara olmalıdır! ");
                 break;
             }
         }

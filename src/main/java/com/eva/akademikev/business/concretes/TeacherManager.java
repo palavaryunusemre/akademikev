@@ -54,6 +54,7 @@ public class TeacherManager implements TeacherService {
     private final LessonExamDao lessonExamDao;
     private final StudentTeacherDao studentTeacherDao;
     private final LessonDao lessonDao;
+    private final EducationPackageLessonTimeDao educationPackageLessonTimeDao;
     @Override
     @Transactional
     @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
@@ -239,8 +240,9 @@ public class TeacherManager implements TeacherService {
         return new DataResult<>(teacherOutputs, true, 200, pageInfo);
     }
     @Override
-    public DataResult<List<TeacherClassTimesForCurrentWeekOutput>> teacherClassTimesForCurrentWeekOutput(UUID id) {
-        if (!userDao.existsById(id)) {
+    public DataResult<List<TeacherClassTimesForCurrentWeekOutput>> teacherClassTimesForCurrentWeekOutput() {
+        Optional<User> user = userDao.findById(currentUserService.getCurrentUserId());
+        if (user.isEmpty()) {
             return new DataResult<>(false, 5005, "Kullanıcı bulunamadı.");
         }
         LocalDateTime now = LocalDateTime.now();
@@ -248,18 +250,38 @@ public class TeacherManager implements TeacherService {
         LocalDateTime oneHoursAgo = now.minusHours(1);
 
         List<TeacherClassTimes> tct = teacherClassTimeDao.findTeacherClassTimesForCurrentWeek(
-                id,
+                user.get().getId(),
                 oneHoursAgo
         );
 
-        List<TeacherClassTimesForCurrentWeekOutput> response = tct.stream()
+        List<TeacherClassTimesForCurrentWeekOutput> existingData = tct.stream()
                 .map(index -> TeacherClassTimesForCurrentWeekOutput.builder()
                         .id(index.getId())
                         .classId(index.getClasses().getId())
                         .date(index.getDate())
                         .className(index.getClasses().getClassName())
+                        .educationPackageLessonTimeId(null)
                         .build())
-                .collect(Collectors.toList());
+                .toList();
+
+        List<TeacherClassTimesForCurrentWeekOutput> response = new ArrayList<>(existingData);
+
+        List<EducationPackageLessonTime> lessonTimes = educationPackageLessonTimeDao
+                .findTeacherLessonTimesForCurrentWeek(user.get().getId(), oneHoursAgo);
+
+        List<TeacherClassTimesForCurrentWeekOutput> packageData = lessonTimes.stream()
+                .map(lessonTime -> TeacherClassTimesForCurrentWeekOutput.builder()
+                        .id(lessonTime.getId().intValue())
+                        .classId(null)
+                        .date(lessonTime.getTime())
+                        .className(lessonTime.getEducationPackageClasses().getEducationPackage().getPackageName() +
+                                " - " + lessonTime.getEducationPackageClasses().getName())
+                        .educationPackageLessonTimeId(lessonTime.getEducationPackageClasses().getId())
+                        .build())
+                .toList();
+        response.addAll(packageData);
+
+        response.sort(Comparator.comparing(TeacherClassTimesForCurrentWeekOutput::getDate));
 
         return new DataResult<>(response, true);
     }

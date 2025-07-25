@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -103,12 +104,13 @@ public class ClassManager implements ClassService {
     public Result<String> updateLessonTimes(UpdateLessonTimeRequest request) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime oneHourAfter = request.getDate().plusHours(1);
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMMM yyyy 'Saat' HH:mm", new Locale("tr", "TR"));
         if (request.getDate().isBefore(now)) {
             return new Result<>(false, 5005, "Geçmiş tarihli ders tanımlanamaz");
         }
         if (!teacherClassTimeDao.control(request.getTeacherId(), request.getDate(), oneHourAfter, request.getTimeId()).isEmpty()) {
             return new Result<>(false, 5005,
-                    request.getDate() + " tarihi için mevcut bir dersiniz var. Lütfen farklı bir tarih ile kayıt oluşturunuz. Seçtiğiniz ders tarihin de aktif olarak ders işlenecek bir sınıf olabilir.");
+                    request.getDate().format(formatter) + " tarihi için mevcut bir dersiniz var. Lütfen farklı bir tarih ile kayıt oluşturunuz. Seçtiğiniz ders tarihin de aktif olarak ders işlenecek bir sınıf olabilir.");
         }
         TeacherClassTimes teacherClassTimes = teacherClassTimeDao.findById(request.getTimeId());
         LocalDateTime oldDate = teacherClassTimes.getDate();

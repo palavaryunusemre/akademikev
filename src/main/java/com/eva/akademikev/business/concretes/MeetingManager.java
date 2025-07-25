@@ -32,6 +32,7 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -56,7 +57,8 @@ public class MeetingManager implements MeetingService {
         if (!meetingDao.findByIsActiveTrueAndTeacher(request.getTeacherId()).isEmpty()) {
             return new DataResult<>(false, 5005, "Aktif toplantınız varken başka toplantı başlatamazsınız!.");
         }
-        if(request.getClassTimeId() != null && request.getEducationPackageLessonTimeId() == null){
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMMM yyyy 'Saat' HH:mm", new Locale("tr", "TR"));
+        if(request.getClassTimeId() != null){
             Optional<TeacherClassTimes> classTimes = teacherClassTimeDao.findById(request.getClassTimeId());
             if(classTimes.isEmpty()){
                 return new DataResult<>(false,5005,"Geçersiz ders!");
@@ -65,7 +67,10 @@ public class MeetingManager implements MeetingService {
                 LocalDateTime now = LocalDateTime.now();
                 if (now.isBefore(classTime.minusMinutes(5)) ||
                         now.isAfter(classTime.plusMinutes(60))) {
-                    return new DataResult<>(false, 5005, "Toplantı şimdi başlatılamaz. Geçerli zaman: "+now+" Toplantının başlangınç zamanı: "+classTime);
+                    return new DataResult<>(false, 5005,
+                            "Ders başlangıç zamanı: "+classTime.format(formatter)+" Ders bitiş zamanı: "
+                                    + classTime.plusMinutes(Long.parseLong(duration)).format(formatter)
+                                    +" Dersi başlangıç saatinden 5 dakika önce ve bitiş saatinden önce başlatabilirsiniz!");
                 }
                 Optional<Meeting> meeting = meetingDao.findByTeacherClassTimesId(request.getClassTimeId());
                 return createMeetingMethod(
@@ -79,7 +84,7 @@ public class MeetingManager implements MeetingService {
                         request.getTeacherId()
                 );
             }
-        } else if(request.getClassTimeId() == null && request.getEducationPackageLessonTimeId() != null){
+        } else if(request.getEducationPackageLessonTimeId() != null){
             Optional<EducationPackageLessonTime> educationPackageLessonTime = educationPackageLessonTimeDao.findById(request.getEducationPackageLessonTimeId());
             if(educationPackageLessonTime.isEmpty())
                 return new DataResult<>(false,5005,"Geçersiz ders!");
@@ -88,9 +93,11 @@ public class MeetingManager implements MeetingService {
                 LocalDateTime now = LocalDateTime.now();
                 if (now.isBefore(classTime.minusMinutes(5)) ||
                         now.isAfter(classTime.plusMinutes(educationPackageLessonTime.get().getEducationPackageClasses().getLessonTime()))) {
-                    return new DataResult<>(false, 5005, "Toplantı şimdi başlatılamaz. Geçerli zaman: "+now+" Toplantının başlangınç zamanı: "+classTime);
+                    return new DataResult<>(false, 5005,  "Ders başlangıç zamanı: " + classTime.format(formatter) + " Ders bitiş zamanı: "
+                            + classTime.plusMinutes(educationPackageLessonTime.get().getEducationPackageClasses().getLessonTime()).format(formatter)
+                            +" Dersi başlangıç saatinden 5 dakika önce ve bitiş saatinden önce başlatabilirsiniz!");
                 }
-                Optional<Meeting> meeting = meetingDao.findByTeacherClassTimesId(request.getClassTimeId());
+                Optional<Meeting> meeting = meetingDao.findByEducationPackageLessonTimeId(request.getEducationPackageLessonTimeId());
                 return createMeetingMethod(
                         null,
                         educationPackageLessonTime.get(),
@@ -265,12 +272,9 @@ public class MeetingManager implements MeetingService {
         String bbbRequestAttendeePw = meeting != null
                 ? meeting.getAttendeePassword()
                 : UUID.randomUUID().toString().substring(0, 8);
-        String className = meeting != null
-                ? meeting.getTeacherClassTimes().getClasses().getClassName()
-                : requestClassName;
         String welcomeMessage = meeting !=null
                 ? meeting.getWelcomeMessage()
-                : className + " derse hoş geldiniz.";
+                : requestClassName + " derse hoş geldiniz.";
         LocalDateTime endTime = sTime.plusMinutes(Long.parseLong(duration));
         long durationInMinutes = meeting != null
                 ? meeting.getDuration()
@@ -282,7 +286,7 @@ public class MeetingManager implements MeetingService {
         LocalDateTime meetingStartTime = LocalDateTime.now();
 
         CreateBBBMeetingRequest bbbRequest = CreateBBBMeetingRequest.builder()
-                .meetingName(URLEncoder.encode(className, StandardCharsets.UTF_8))
+                .meetingName(URLEncoder.encode(requestClassName, StandardCharsets.UTF_8))
                 .meetingId(meetingId)
                 .moderatorPw(moderatorPw)
                 .attendeePw(bbbRequestAttendeePw)
@@ -305,7 +309,7 @@ public class MeetingManager implements MeetingService {
         }
         Meeting newMeeting = Meeting.builder()
                 .meetingId(meetingId)
-                .meetingName(className)
+                .meetingName(requestClassName)
                 .moderatorPassword(bbbResponse.getModeratorPassword())
                 .attendeePassword(bbbResponse.getAttendeePassword())
                 .startTime(meetingStartTime)

@@ -13,7 +13,8 @@ import java.time.LocalDateTime;
 @Data
 public class TeacherClassTimesForCurrentWeekOutput {
     int id;
-    int classId;
+    Integer classId;
     LocalDateTime date;
     String className;
+    Long educationPackageLessonTimeId;
 }

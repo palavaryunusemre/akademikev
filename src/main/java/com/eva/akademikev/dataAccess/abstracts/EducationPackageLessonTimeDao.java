@@ -18,11 +18,19 @@ public interface EducationPackageLessonTimeDao extends JpaRepository<EducationPa
             "WHERE epc.id = :classesId " +
             "AND eplt.id != :timeId " +
             "AND (" +
-            "(eplt.time <= :date AND eplt.time + INTERVAL '1 hour' > :date) OR " +
-            "(eplt.time < :oneHourAfter AND eplt.time + INTERVAL '1 hour' >= :oneHourAfter) OR " +
+            "(eplt.time <= :date AND eplt.time + (epc.lesson_time || ' minutes')::INTERVAL > :date) OR " +
+            "(eplt.time < :oneHourAfter AND eplt.time + (epc.lesson_time || ' minutes')::INTERVAL >= :oneHourAfter) OR " +
             "(eplt.time >= :date AND eplt.time < :oneHourAfter)" +
             ")", nativeQuery = true)
     List<EducationPackageLessonTime> control(Long classesId, LocalDateTime date, LocalDateTime oneHourAfter, Long timeId);
 
     List<EducationPackageLessonTime> findAllByEducationPackageClassesId(Long id);
+    @Query("SELECT eplt FROM EducationPackageLessonTime eplt " +
+            "JOIN eplt.educationPackageClasses epc " +
+            "JOIN EducationPackageLessonTeacher eplt_teacher ON eplt_teacher.educationPackageClasses = epc " +
+            "AND eplt_teacher.educationPackageLessons = eplt.educationPackageLessons " +
+            "WHERE eplt_teacher.users.id = :teacherId " +
+            "AND eplt.time > :oneHoursAgo " +
+            "ORDER BY eplt.time")
+    List<EducationPackageLessonTime> findTeacherLessonTimesForCurrentWeek(UUID teacherId, LocalDateTime oneHoursAgo);
 }
