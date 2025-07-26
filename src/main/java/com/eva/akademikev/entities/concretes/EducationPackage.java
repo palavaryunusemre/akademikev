@@ -24,6 +24,7 @@ public class EducationPackage {
     @Column(name = "description", columnDefinition="text")
     private String description;
     private Double price;
+    private Double discountPrice;
     private Integer quota;
     @CreationTimestamp
     @Column(updatable = false, name="created_at")

@@ -49,6 +49,7 @@ public class EducationPackageManager implements EducationPackageService {
                 .description(request.getDescription())
                 .price(request.getPrice())
                 .quota(request.getQuota())
+                .discountPrice(request.getDiscountPrice())
                 .build();
         educationPackageDao.save(entity);
         return new Result<>(true,200,"Eğitim paketi başarılı bir şekilde oluşturuldu.");
@@ -65,6 +66,7 @@ public class EducationPackageManager implements EducationPackageService {
         educationPackage.get().setDescription(request.getDescription());
         educationPackage.get().setPrice(request.getPrice());
         educationPackage.get().setQuota(request.getQuota());
+        educationPackage.get().setDiscountPrice(request.getDiscountPrice());
         educationPackageDao.save(educationPackage.get());
         return new Result<>(true,200,"Eğitim paketi güncellendi.");
     }
@@ -443,7 +445,8 @@ public class EducationPackageManager implements EducationPackageService {
                 educationPackage.getPrice(),
                 educationPackage.getQuota(),
                 productStatus,
-                studentCount
+                studentCount,
+                educationPackage.getDiscountPrice()
         );
     }
     private StringBuilder classesTimeControl(List<EducationPackageLessonTimeInput> input, EducationPackage educationPackage,Integer lessonTime) {

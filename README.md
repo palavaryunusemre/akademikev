@@ -216,3 +216,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - TeacherClassTimesForCurrentWeekOutput içerisine `educationPackageLessonTimeId` parametresi eklendi.
 - getTeacherWeeklyClass api'si parametresiz çalışacak şekilde düzenlendi.
 - Öğretmenin ders programının içerisine eğitim paketleride eklendi.
+
+### v1.1.0
+- Eğitim paketleri için indirimli fiyat eklendi.

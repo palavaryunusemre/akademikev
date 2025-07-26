@@ -18,4 +18,5 @@ public class EducationPackageOutput {
     private Integer quota;
     private ProductStatusEnum productStatus;
     private Integer studentCount;
+    private Double discountPrice;
 }

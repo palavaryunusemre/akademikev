@@ -21,4 +21,5 @@ public class EducationPackageRequest {
     private String description;
     private Integer quota;
     private Double price;
+    private Double discountPrice;
 }
