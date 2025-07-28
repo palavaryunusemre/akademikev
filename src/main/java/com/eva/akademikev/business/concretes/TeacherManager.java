@@ -436,8 +436,8 @@ public class TeacherManager implements TeacherService {
                     String subExams = (String) row[3];
                     String lessonName = (String) row[4];
                     String pictureUrl = (String) row[5];
-
-                    return new TeachersOutput(null,firstName, lastName, subExams, lessonName, pictureUrl);
+                    String videoUrl = (String) row[6];
+                    return new TeachersOutput(null,firstName, lastName, subExams, lessonName, pictureUrl,videoUrl);
                 })
                 .collect(Collectors.toList()), true, 200);
     }

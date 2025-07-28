@@ -407,7 +407,8 @@ public class EducationPackageManager implements EducationPackageService {
                         index.getUserTeacher().getLastName(),
                         index.getLessonExam().getSubExam().getName(),
                         index.getLessonExam().getLesson().getName(),
-                        index.getUserTeacher().getPictureUrl()
+                        index.getUserTeacher().getPictureUrl(),
+                        index.getUserTeacher().getVideoUrl()
                 )
         ).collect(Collectors.toList());
         return new DataResult<>(outputs,true,200);

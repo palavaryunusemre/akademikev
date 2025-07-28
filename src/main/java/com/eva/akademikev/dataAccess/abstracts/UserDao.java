@@ -205,7 +205,8 @@ public interface UserDao extends JpaRepository<User, UUID> {
                     SUBSTRING(u.last_name, 1, 1) || '.' AS lastName,
                     STRING_AGG(DISTINCT se.name, ' - ') AS subExams,
                     l.name AS lessonName,
-                    u.picture_url AS pictureUrl
+                    u.picture_url AS pictureUrl,
+                    u.video_url
                 FROM 
                     users u
                 JOIN 
@@ -219,7 +220,7 @@ public interface UserDao extends JpaRepository<User, UUID> {
                 WHERE 
                     u.role = 'TEACHER' AND u.super_activate = true
                 GROUP BY 
-                    u.id, u.first_name, u.last_name, l.name, u.picture_url
+                    u.id, u.first_name, u.last_name, l.name, u.picture_url, u.video_url
             """, nativeQuery = true)
     List<Object[]> findByTeachers();
     List<User> findAllByRole(Roles roles);
