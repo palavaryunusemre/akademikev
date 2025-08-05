@@ -12,5 +12,4 @@ public interface BasketService {
     DataResult<List<BasketOutput>> getItem(UUID id);
     Result<String> addItem(AddCartRequest request);
     Result<String> deleteItem(Long id);
-    Result<String> addCoupon(String coupon);
 }

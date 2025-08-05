@@ -125,7 +125,6 @@ public class RestApis {
     public static final String UPDATE_CASS_NAME = "/updateClassName";
     public static final String TEACHER_RECOURSE = "/teacherRecourse";
     public static final String PAYMENT_VERIFY = "/verifyPayment";
-    public static final String ADD_COUPON = "/addCoupon";
     public static final String COURSE = MAIN+"/course";
     public static final String COURSE_REQUEST = "/courseRequest";
     public static final String COURSE_REQUEST_OUTPUT = "/getCourseRequest";
@@ -163,4 +162,7 @@ public class RestApis {
     public static final String UPDATE_EDUCATION_PACKAGE_CLASSES_TIME = "/updateEducationPackageClassesTime";
     public static final String ASSIGN_CLASS_STUDENT = "/assignClassStudent";
     public static final String GET_LESSON_TIMES = "/getLessonTimes";
+    public static final String COUPON = MAIN + "/coupon";
+    public static final String ADD_COUPON = "/addCoupon";
+    public static final String CREATE_COUPON = "/createCoupon";
 }

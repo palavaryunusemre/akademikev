@@ -222,3 +222,7 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.1.1
 - TeachersOutput içerisine `videoUrl` parametresi eklendi.
+
+### v1.1.2
+- Sınıf tiplerine göre kupon oluşturalabilmesi sağlandı.
+- `setVideoUrl` metodu için cache'ler düzenlendi.

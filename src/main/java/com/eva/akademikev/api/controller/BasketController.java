@@ -32,8 +32,4 @@ public class BasketController {
     public ResponseEntity<Result<String>> deleteItem(@Valid @RequestParam Long id){
         return ResponseEntity.ok(this.basketService.deleteItem(id));
     }
-    @PostMapping(ADD_COUPON)
-    public ResponseEntity<Result<String>> addCoupon(@Valid @RequestParam String coupon){
-        return ResponseEntity.ok(this.basketService.addCoupon(coupon));
-    }
 }

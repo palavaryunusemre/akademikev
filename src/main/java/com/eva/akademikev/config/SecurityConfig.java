@@ -51,7 +51,7 @@ public class SecurityConfig {
                                 "/actuator/prometheus",
                                 "/actuator/health"
                         ).permitAll()
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        //.requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(ADMIN + "**", TEACHER + GET_PASSIVE_TEACHER,
                                 TEST + MOCK_EXAM_STATUS,
                                 TEST + MOCK_EXAM_NEW_SUBSCRIPTION,

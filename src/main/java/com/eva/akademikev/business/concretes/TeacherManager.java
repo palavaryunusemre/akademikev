@@ -558,7 +558,7 @@ public class TeacherManager implements TeacherService {
         }
         return new Result<>(true,200,"Sınav atama başarılı.");
     }
-    @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
+    @CacheEvict(value = {TEACHERS, SEARCH_TEACHER, LANDING_PAGE_TEACHERS}, allEntries = true)
     @Override
     public Result<String> setVideoUrl(SetVideoUrlRequest request) {
         Optional<User> user = userDao.findById(request.getTeacherId());
