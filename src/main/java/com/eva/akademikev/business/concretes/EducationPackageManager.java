@@ -39,6 +39,7 @@ public class EducationPackageManager implements EducationPackageService {
     private final EducationPackageLessonTeacherDao educationPackageLessonTeacherDao;
     private final TeacherLessonDao teacherLessonDao;
     private final EmailService emailService;
+    private final MeetingDao meetingDao;
     @Override
     public Result<String> create(CreateEducationPackageRequest request) {
         Optional<EducationPackage> educationPackage = educationPackageDao.findByPackageName(request.getPackageName());
@@ -373,23 +374,10 @@ public class EducationPackageManager implements EducationPackageService {
             if (student.isEmpty())
                 return new DataResult<>(false,5005,"Geçersiz sınıf!");
         }
-        List<EducationPackageLessonTime> data = educationPackageLessonTimeDao.findAllByEducationPackageClassesId(id);
-        if(data.isEmpty())
+        List<EducationPackageLessonTimeOutput> outputs = educationPackageLessonTimeDao.findLessonTimeOutputsByClassId(id);
+        if(outputs.isEmpty())
             return new DataResult<>(null,true,200);
-        List<EducationPackageLessonTimeOutput> outputs = data.stream().map(
-                output -> {
-                    Optional<EducationPackageLessonTeacher> educationPackageLessonTeacher =
-                            educationPackageLessonTeacherDao.findByEducationPackageClassesIdAndEducationPackageLessonsId(id,output.getEducationPackageLessons().getId());
-                    return new EducationPackageLessonTimeOutput(
-                            output.getId(),
-                            output.getTime(),
-                            output.getEducationPackageLessons().getId(),
-                            output.getEducationPackageLessons().getLessonExam().getLesson().getName(),
-                            educationPackageLessonTeacher.map(packageLessonTeacher -> packageLessonTeacher.getUsers().getFirstName() + " " + packageLessonTeacher.getUsers().getLastName()).orElse(null),
-                            educationPackageLessonTeacher.map(lessonTeacher -> lessonTeacher.getUsers().getId()).orElse(null)
-                            );
-                }
-        ).collect(Collectors.toList());
+
         return new DataResult<>(outputs,true,200);
     }
     @Override

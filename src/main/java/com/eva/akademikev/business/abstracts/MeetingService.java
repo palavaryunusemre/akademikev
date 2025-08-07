@@ -22,5 +22,5 @@ public interface MeetingService {
     ResponseEntity<?> endMeetingForAll(String meetingId);
     ResponseEntity<?> leaveMeeting(String meetingId);
     DataResult<List<MeetingRecordOutput>> getMeetingRecord();
-    void streamMeetingVideo(Long meetingId, HttpServletResponse servletResponse);
+    Result<String> getDirectVideoUrl(Long meetingId);
 }

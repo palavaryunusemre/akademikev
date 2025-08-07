@@ -6,38 +6,47 @@ import com.eva.akademikev.types.request.CreateBBBMeetingRequest;
 import com.eva.akademikev.types.request.JoinMeetingRequest;
 import com.eva.akademikev.types.response.CreateBBBMeetingResponse;
 import com.eva.akademikev.utilities.exception.BBBApiException;
+import com.eva.akademikev.utilities.result.Result;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
 import org.w3c.dom.Document;
+import org.xml.sax.SAXException;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpressionException;
 import javax.xml.xpath.XPathFactory;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.StringReader;
+import java.net.CookieManager;
 import java.net.URI;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.eva.akademikev.config.RestApis.*;
@@ -61,6 +70,8 @@ public class BBBMeetingService {
     private String baseUrl;
     @Value("${frontend.base.url}")
     private String url;
+    @Value("${bbb.recordPassword}")
+    private String recordPassword;
 
     private final MeetingDao meetingDao;
 
@@ -85,7 +96,6 @@ public class BBBMeetingService {
 
         // Query string oluştur
         String queryString = createQueryString(params);
-
         // Checksum hesapla
         String checksum = generateChecksum("create", queryString);
 
@@ -106,7 +116,6 @@ public class BBBMeetingService {
             throw new BBBApiException("BBB API çağrısı başarısız oldu", e);
         }
     }
-
     public String getJoinMeetingUrl(JoinMeetingRequest request) {
         try {
             // Parametreleri hazırla
@@ -139,7 +148,6 @@ public class BBBMeetingService {
             throw new BBBApiException("Join URL oluşturulamadı", e);
         }
     }
-
     public boolean isMeetingRunning(String meetingId) {
         try {
             Map<String, String> params = new HashMap<>();
@@ -168,9 +176,7 @@ public class BBBMeetingService {
             throw new BBBApiException("Toplantı durumu kontrol edilemedi", e);
         }
     }
-
     public ResponseEntity<?> leaveMeeting(String meetingId) {
-        System.out.println("leave meeting");
         try {
             Meeting meeting = meetingDao.findByMeetingId(meetingId)
                     .orElseThrow(() -> new EntityNotFoundException("Toplantı bulunamadı: " + meetingId));
@@ -224,7 +230,6 @@ public class BBBMeetingService {
             return new ResponseEntity<>(headers, HttpStatus.FOUND);
         }
     }
-
     public ResponseEntity<?> endMeetingForAll(String meetingId) {
         try {
             Meeting meeting = meetingDao.findByMeetingId(meetingId)
@@ -268,18 +273,70 @@ public class BBBMeetingService {
             return new ResponseEntity<>(headers, HttpStatus.FOUND);
         }
     }
+    public List<String> getRecordingPlaybackLinks(String meetingId) {
+        Map<String, String> params = new HashMap<>();
+        params.put("meetingID", meetingId);
+        String queryString = createQueryString(params);
+        String checksum = generateChecksum("getRecordings", queryString);
+        String apiUrl = BBB_SERVER_URL + "api/getRecordings?" + queryString + "&checksum=" + checksum;
 
+        List<String> playbackUrls = new ArrayList<>();
+        try {
+            ResponseEntity<String> response = restTemplate.getForEntity(apiUrl, String.class);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                return playbackUrls; // Boş liste döner
+            }
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc = builder.parse(new InputSource(new StringReader(response.getBody())));
+
+            XPath xpath = XPathFactory.newInstance().newXPath();
+            String returnCode = (String) xpath.evaluate("//returncode", doc, XPathConstants.STRING);
+            if (!"SUCCESS".equalsIgnoreCase(returnCode)) {
+                return playbackUrls; // Boş liste döner
+            }
+
+            NodeList recordingNodes = (NodeList) xpath.evaluate("//recording", doc, XPathConstants.NODESET);
+            for (int i = 0; i < recordingNodes.getLength(); i++) {
+                Node recordingNode = recordingNodes.item(i);
+                String playbackUrl = (String) xpath.evaluate("playback/format/url", recordingNode, XPathConstants.STRING);
+                if (playbackUrl != null && !playbackUrl.trim().isEmpty()) {
+                    playbackUrls.add(playbackUrl.trim());
+                }
+            }
+            return playbackUrls;
+        } catch (IOException | ParserConfigurationException | SAXException | XPathExpressionException e) {
+            return playbackUrls; // Boş liste döner
+        }
+    }
+    public Result<String> getDirectVideoUrl(String meetingId) {
+        try {
+            List<String> playbackUrls = getRecordingPlaybackLinks(meetingId);
+
+            if (playbackUrls.isEmpty()) {
+                return new Result<>(false,5005,"Bu toplantı için kayıt bulunamadı. Toplantı bittikten sonra kayıtların görünmesi 24 saat sürebilir.");
+            }
+
+            String playbackUrl = playbackUrls.get(0);
+
+            return new Result<>(true,200,playbackUrl);
+
+        } catch (Exception e) {
+            log.error("Direkt video URL alınamadı: meetingId={}", meetingId, e);
+            return new Result<>(false,5005,"Video URL'si alınamadı: " + e.getMessage());
+        }
+    }
     private String createQueryString(Map<String, String> params) {
         return params.entrySet().stream()
                 .map(entry -> entry.getKey() + "=" + entry.getValue())
                 .collect(Collectors.joining("&"));
     }
-
     private String generateChecksum(String action, String queryString) {
         String raw = action + queryString + BBB_SECRET;
         return DigestUtils.sha1Hex(raw);
     }
-
     private CreateBBBMeetingResponse parseCreateResponse(String xmlResponse) {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -318,16 +375,13 @@ public class BBBMeetingService {
             throw new BBBApiException("BBB yanıtı işlenemedi" + e.getMessage(), e);
         }
     }
-
-    private String getXPathValue(XPath xpath, String expression, Document document) {
+    private String getXPathValue(XPath xpath, String expression, Object nodeOrDoc) {
         try {
-            String value = (String) xpath.evaluate(expression, document, XPathConstants.STRING);
+            String value = (String) xpath.evaluate(expression, nodeOrDoc, XPathConstants.STRING);
             return value != null ? value.trim() : null;
         } catch (XPathExpressionException e) {
             log.error("XPath error for expression: {} - {}", expression, e.getMessage(), e);
             return null;
         }
     }
-
-
 }

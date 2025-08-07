@@ -19,4 +19,5 @@ public class EducationPackageLessonTimeOutput {
     private String educationPackageLessonsName;
     private String teacherName;
     private UUID teacherId;
+    private Long meetingId;
 }

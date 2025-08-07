@@ -2,6 +2,7 @@ package com.eva.akademikev.dataAccess.abstracts;
 
 import com.eva.akademikev.entities.concretes.EducationPackageLessonTime;
 import com.eva.akademikev.entities.concretes.TeacherClassTimes;
+import com.eva.akademikev.types.dtos.output.EducationPackageLessonTimeOutput;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -33,4 +34,26 @@ public interface EducationPackageLessonTimeDao extends JpaRepository<EducationPa
             "AND eplt.time > :oneHoursAgo " +
             "ORDER BY eplt.time")
     List<EducationPackageLessonTime> findTeacherLessonTimesForCurrentWeek(UUID teacherId, LocalDateTime oneHoursAgo);
+
+    @Query("""
+    SELECT new com.eva.akademikev.types.dtos.output.EducationPackageLessonTimeOutput(
+        eplt.id,
+        eplt.time,
+        epl.id,
+        l.name,
+        CONCAT(COALESCE(u.firstName, ''), ' ', COALESCE(u.lastName, '')),
+        u.id,
+        m.id
+    )
+    FROM EducationPackageLessonTime eplt
+    JOIN eplt.educationPackageLessons epl
+    JOIN epl.lessonExam le
+    JOIN le.lesson l
+    LEFT JOIN EducationPackageLessonTeacher eplt2 ON eplt2.educationPackageClasses.id = :classId 
+        AND eplt2.educationPackageLessons = epl
+    LEFT JOIN eplt2.users u
+    LEFT JOIN Meeting m ON m.educationPackageLessonTime = eplt
+    WHERE eplt.educationPackageClasses.id = :classId
+    """)
+    List<EducationPackageLessonTimeOutput> findLessonTimeOutputsByClassId(Long classId);
 }

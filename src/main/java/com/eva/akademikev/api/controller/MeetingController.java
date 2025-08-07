@@ -53,7 +53,7 @@ public class MeetingController {
         return ResponseEntity.ok(meetingService.getMeetingRecord());
     }
     @GetMapping(RECORD_PROXY)
-    public void streamMeetingVideo(@RequestParam Long meetingId, HttpServletResponse servletResponse){
-        meetingService.streamMeetingVideo(meetingId, servletResponse);
+    public ResponseEntity<Result<String>> getDirectVideoUrl(@RequestParam Long meetingId){
+        return ResponseEntity.ok(meetingService.getDirectVideoUrl(meetingId));
     }
 }

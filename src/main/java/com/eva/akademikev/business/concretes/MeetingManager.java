@@ -48,6 +48,7 @@ public class MeetingManager implements MeetingService {
     private final StudentTeacherDao studentTeacherDao;
     private final TeacherLessonDao teacherLessonDao;
     private final EducationPackageLessonTimeDao educationPackageLessonTimeDao;
+    private final EducationPackageSubscriptionDao educationPackageSubscriptionDao;
     @Value("${bbb.duration}")
     private String duration;
     @Value("${frontend.base.url}")
@@ -230,13 +231,22 @@ public class MeetingManager implements MeetingService {
         return new DataResult<>(outputs,true, 200);
     }
     @Override
-    public void streamMeetingVideo(Long meetingId, HttpServletResponse servletResponse) {
+    public Result<String> getDirectVideoUrl(Long meetingId) {
+        Optional<User> user = userDao.findById(currentUserService.getCurrentUserId());
+        if(user.isEmpty())
+            return new Result<>(false,5005,"Geçersiz kullanıcı!");
         Optional<Meeting> meeting = meetingDao.findById(meetingId);
         if (meeting.isPresent()) {
-            bbbMeetingService.streamMeetingVideo(meeting.get().getMeetingId(), servletResponse);
-        } else {
-            servletResponse.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            if(meeting.get().getTeacherClassTimes() != null)
+                if(studentTeacherDao.findByUserStudentIdAndSubscriptionClassesId(user.get().getId(),meeting.get().getTeacherClassTimes().getClasses().getId()).isEmpty())
+                    return new Result<>(false,5005,"Geçersiz kayıt!");
+            else if(meeting.get().getEducationPackageLessonTime() != null)
+                if(educationPackageSubscriptionDao.findByEducationPackageClassesIdAndUsersId(meeting.get().getEducationPackageLessonTime().getEducationPackageClasses().getId(), user.get().getId()).isEmpty())
+                    return new Result<>(false,5005,"Geçersiz kayıt!");
+
+            return bbbMeetingService.getDirectVideoUrl(meeting.get().getMeetingId());
         }
+        return new Result<>(false,5005,"Geçersiz kayıt!");
     }
     @Override
     public ResponseEntity<?> endMeetingForAll(String meetingId) {

@@ -226,3 +226,8 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.1.2
 - Sınıf tiplerine göre kupon oluşturalabilmesi sağlandı.
 - `setVideoUrl` metodu için cache'ler düzenlendi.
+
+### v1.1.3
+- Toplantı kayıtlarına erişim düzenlendi.
+- Özel dersler için kayıtlı toplantılara toplu erişim sağlandı.
+- Eğitim paketleri kayıtlı eğitimleri için sınıf takvimi üzerinden erişim sağlanacak şekilde düzenlendi.
