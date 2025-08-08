@@ -10,31 +10,26 @@ import com.eva.akademikev.types.dtos.output.GetMeetingOutput;
 import com.eva.akademikev.types.dtos.output.MeetingRecordOutput;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.response.CreateBBBMeetingResponse;
+import com.eva.akademikev.types.response.MeetingRecordResponse;
 import com.eva.akademikev.types.response.MeetingResponse;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.xml.sax.SAXException;
 
-import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.xpath.XPathExpressionException;
-import java.io.IOException;
-import java.net.CookieManager;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+import static com.eva.akademikev.config.CacheConstants.*;
 
 @Service
 @RequiredArgsConstructor
@@ -192,6 +187,7 @@ public class MeetingManager implements MeetingService {
     public ResponseEntity<?> leaveMeeting(String meetingId) {
         return bbbMeetingService.leaveMeeting(meetingId);
     }
+    @Cacheable(value = MEETING_RECORDS, key = "@currentUserService.getCurrentUserId()")
     @Override
     public DataResult<List<MeetingRecordOutput>> getMeetingRecord(){
         UUID userId = currentUserService.getCurrentUserId();
@@ -231,22 +227,22 @@ public class MeetingManager implements MeetingService {
         return new DataResult<>(outputs,true, 200);
     }
     @Override
-    public Result<String> getDirectVideoUrl(Long meetingId) {
+    public DataResult<MeetingRecordResponse> getDirectVideoUrl(Long meetingId) {
         Optional<User> user = userDao.findById(currentUserService.getCurrentUserId());
         if(user.isEmpty())
-            return new Result<>(false,5005,"Geçersiz kullanıcı!");
+            return new DataResult<>(false,5005,"Geçersiz kullanıcı!");
         Optional<Meeting> meeting = meetingDao.findById(meetingId);
         if (meeting.isPresent()) {
             if(meeting.get().getTeacherClassTimes() != null)
                 if(studentTeacherDao.findByUserStudentIdAndSubscriptionClassesId(user.get().getId(),meeting.get().getTeacherClassTimes().getClasses().getId()).isEmpty())
-                    return new Result<>(false,5005,"Geçersiz kayıt!");
+                    return new DataResult<>(false,5005,"Geçersiz kayıt!");
             else if(meeting.get().getEducationPackageLessonTime() != null)
                 if(educationPackageSubscriptionDao.findByEducationPackageClassesIdAndUsersId(meeting.get().getEducationPackageLessonTime().getEducationPackageClasses().getId(), user.get().getId()).isEmpty())
-                    return new Result<>(false,5005,"Geçersiz kayıt!");
+                    return new DataResult<>(false,5005,"Geçersiz kayıt!");
 
             return bbbMeetingService.getDirectVideoUrl(meeting.get().getMeetingId());
         }
-        return new Result<>(false,5005,"Geçersiz kayıt!");
+        return new DataResult<>(false,5005,"Geçersiz kayıt!");
     }
     @Override
     public ResponseEntity<?> endMeetingForAll(String meetingId) {
@@ -336,4 +332,5 @@ public class MeetingManager implements MeetingService {
         Meeting savedMeeting = meetingDao.save(newMeeting);
         return new DataResult<>(createMeetingResponse(savedMeeting), true, 200);
     }
+
 }

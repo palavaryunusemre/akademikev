@@ -5,7 +5,9 @@ import com.eva.akademikev.entities.concretes.Meeting;
 import com.eva.akademikev.types.request.CreateBBBMeetingRequest;
 import com.eva.akademikev.types.request.JoinMeetingRequest;
 import com.eva.akademikev.types.response.CreateBBBMeetingResponse;
+import com.eva.akademikev.types.response.MeetingRecordResponse;
 import com.eva.akademikev.utilities.exception.BBBApiException;
+import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.ServletOutputStream;
@@ -311,21 +313,24 @@ public class BBBMeetingService {
             return playbackUrls; // Boş liste döner
         }
     }
-    public Result<String> getDirectVideoUrl(String meetingId) {
+    public DataResult<MeetingRecordResponse> getDirectVideoUrl(String meetingId) {
         try {
             List<String> playbackUrls = getRecordingPlaybackLinks(meetingId);
 
             if (playbackUrls.isEmpty()) {
-                return new Result<>(false,5005,"Bu toplantı için kayıt bulunamadı. Toplantı bittikten sonra kayıtların görünmesi 24 saat sürebilir.");
+                return new DataResult<>(false,5005,"Bu toplantı için kayıt bulunamadı. Toplantı bittikten sonra kayıtların görünmesi 24 saat sürebilir.");
             }
-
             String playbackUrl = playbackUrls.get(0);
+            MeetingRecordResponse response = MeetingRecordResponse.builder()
+                    .session(null)
+                    .url(playbackUrl)
+                    .build();
 
-            return new Result<>(true,200,playbackUrl);
+            return new DataResult<>(response,true,200);
 
         } catch (Exception e) {
             log.error("Direkt video URL alınamadı: meetingId={}", meetingId, e);
-            return new Result<>(false,5005,"Video URL'si alınamadı: " + e.getMessage());
+            return new DataResult<>(false,5005,"Video URL'si alınamadı: " + e.getMessage());
         }
     }
     private String createQueryString(Map<String, String> params) {

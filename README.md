@@ -231,3 +231,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Toplantı kayıtlarına erişim düzenlendi.
 - Özel dersler için kayıtlı toplantılara toplu erişim sağlandı.
 - Eğitim paketleri kayıtlı eğitimleri için sınıf takvimi üzerinden erişim sağlanacak şekilde düzenlendi.
+
+### v1.1.4
+- Çeşitli düzenlemeler yapıldı.

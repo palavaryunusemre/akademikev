@@ -3,6 +3,7 @@ package com.eva.akademikev.business.abstracts;
 import com.eva.akademikev.types.dtos.output.GetMeetingOutput;
 import com.eva.akademikev.types.dtos.output.MeetingRecordOutput;
 import com.eva.akademikev.types.request.*;
+import com.eva.akademikev.types.response.MeetingRecordResponse;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
 import jakarta.servlet.http.HttpServletResponse;
@@ -22,5 +23,5 @@ public interface MeetingService {
     ResponseEntity<?> endMeetingForAll(String meetingId);
     ResponseEntity<?> leaveMeeting(String meetingId);
     DataResult<List<MeetingRecordOutput>> getMeetingRecord();
-    Result<String> getDirectVideoUrl(Long meetingId);
+    DataResult<MeetingRecordResponse> getDirectVideoUrl(Long meetingId);
 }

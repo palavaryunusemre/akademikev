@@ -6,6 +6,7 @@ import com.eva.akademikev.types.dtos.output.MeetingRecordOutput;
 import com.eva.akademikev.types.request.CreateMeetingRequest;
 import com.eva.akademikev.types.request.GetUserRequest;
 import com.eva.akademikev.types.request.ReJoinMeetingRequest;
+import com.eva.akademikev.types.response.MeetingRecordResponse;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
 import jakarta.servlet.http.HttpServletResponse;
@@ -53,7 +54,7 @@ public class MeetingController {
         return ResponseEntity.ok(meetingService.getMeetingRecord());
     }
     @GetMapping(RECORD_PROXY)
-    public ResponseEntity<Result<String>> getDirectVideoUrl(@RequestParam Long meetingId){
+    public ResponseEntity<DataResult<MeetingRecordResponse>> getDirectVideoUrl(@RequestParam Long meetingId){
         return ResponseEntity.ok(meetingService.getDirectVideoUrl(meetingId));
     }
 }
