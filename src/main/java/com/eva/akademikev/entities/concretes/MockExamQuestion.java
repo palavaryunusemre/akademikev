@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.util.Date;
 import java.util.Set;
@@ -45,7 +46,7 @@ public class MockExamQuestion {
     @CreationTimestamp
     @Column(updatable = false, name="created_at")
     private Date createdAt;
-    @CreationTimestamp
+    @UpdateTimestamp
     @Column(name = "updated_at")
     private Date updatedAt;
     @OneToMany(mappedBy = "mockExamQuestion")

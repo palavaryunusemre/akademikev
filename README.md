@@ -234,3 +234,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.1.4
 - Çeşitli düzenlemeler yapıldı.
+
+### v1.1.4.1
+- entity'lerdeki updateAt değişkeni için düzenlemeler yapıldı.

@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.util.Date;
 import java.util.Set;
@@ -27,7 +28,7 @@ public class ReferenceCode {
     @CreationTimestamp
     @Column(updatable = false)
     private Date createdAt;
-    @CreationTimestamp
+    @UpdateTimestamp
     private Date updatedAt;
     @OneToMany(mappedBy = "referenceCode")
     private Set<User> users;
