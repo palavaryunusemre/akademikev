@@ -182,8 +182,7 @@ public class TeacherManager implements TeacherService {
     }
     @Override
     @Cacheable(value = SEARCH_TEACHER,
-            key = "#request.nickName + '_' + #request.examId + '_' + #request.lessonId + '_' + @currentUserService.getCurrentUserId() + '_' + #request.page + '_' + #request.size",
-            unless = "#result.data.isEmpty() || !@teacherValidator.hasValidSubscriptions(#result.data)")
+            key = "#request.nickName + '_' + #request.examId + '_' + #request.lessonId + '_' + @currentUserService.getCurrentUserId() + '_' + #request.page + '_' + #request.size")
     public DataResult<List<TeacherSearchOutput>> searchTeachers(TeacherSearchRequest request) {
         int page = Math.max(0, request.getPage());
         int size = Math.max(1, Math.min(100, request.getSize()));

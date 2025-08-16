@@ -8,13 +8,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 
-import static com.eva.akademikev.config.CacheConstants.SEARCH_TEACHER;
-import static com.eva.akademikev.config.CacheConstants.TEACHERS;
+import static com.eva.akademikev.config.CacheConstants.*;
 
 @Service
 @Slf4j
@@ -32,7 +32,7 @@ public class ActivateSubscriptionService {
     private final StudentCouponDao studentCouponDao;
     private final EmailService emailService;
     private final EducationPackageSubscriptionDao educationPackageSubscriptionDao;
-
+    @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true, condition = "#shoppingCart.classes != null")
     public void activateSubscription(UUID studentId, ShoppingCart shoppingCart, String merchantOid) {
         if (shoppingCart.getClasses() != null) {
             activateClassesSubscription(shoppingCart, studentId);
@@ -44,8 +44,9 @@ public class ActivateSubscriptionService {
         setShoppingCart(studentId, shoppingCart, merchantOid);
     }
 
-    @CacheEvict(value = {TEACHERS, SEARCH_TEACHER}, allEntries = true)
+    @Transactional
     private void activateClassesSubscription(ShoppingCart shoppingCart, UUID studentId) {
+        log.info("Clearing caches TEACHERS and SEARCH_TEACHER for studentId: {}", studentId);
         Classes classes = shoppingCart.getClasses();
         UUID teacherId = classes.getUser().getId();
         User student = userDao.getUserById(studentId);
@@ -89,7 +90,7 @@ public class ActivateSubscriptionService {
             classesDao.save(classes);
         }
     }
-
+    @Transactional
     private void activateMockExamSubscription(ShoppingCart shoppingCart, UUID studentId) {
         StudentMockExam studentMockExam = StudentMockExam.builder()
                 .mockExam(shoppingCart.getMockExam())
@@ -97,7 +98,7 @@ public class ActivateSubscriptionService {
                 .build();
         studentMockExamDao.save(studentMockExam);
     }
-
+    @Transactional
     private void activateEducationPackageSubscription(ShoppingCart shoppingCart, UUID studentId) {
         EducationPackageSubscription educationPackageSubscription = EducationPackageSubscription.builder()
                 .educationPackage(shoppingCart.getEducationPackage())
@@ -105,7 +106,7 @@ public class ActivateSubscriptionService {
                 .build();
         educationPackageSubscriptionDao.save(educationPackageSubscription);
     }
-
+    @Transactional
     private void setShoppingCart(UUID studentId, ShoppingCart shoppingCart, String merchantOid) {
         if (shoppingCart.getClasses() != null) {
             shoppingCart.setStatus(false);

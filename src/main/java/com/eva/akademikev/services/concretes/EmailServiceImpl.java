@@ -249,4 +249,18 @@ public class EmailServiceImpl implements EmailService {
         """,user.getEmail(),user.getFirstName()+" "+user.getLastName(),user.getPhoneNumber(),exam,note));
         emailSender.send(teacherMessage);
     }
+
+    @Override
+    public void sendErrorMessage(String message) {
+        String from = "info@akademikev.com";
+        SimpleMailMessage teacherMessage = new SimpleMailMessage();
+        teacherMessage.setFrom(from);
+        teacherMessage.setTo("error@akademikev.com");
+        teacherMessage.setSubject("5000 hatası alındı.");
+        teacherMessage.setText(String.format("""
+                Hata detayları:
+                %s
+        """,message));
+        emailSender.send(teacherMessage);
+    }
 }

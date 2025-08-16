@@ -237,3 +237,8 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.1.4.1
 - entity'lerdeki updateAt değişkeni için düzenlemeler yapıldı.
+
+### v1.1.5
+- 5000 hataları için mesaj kısaltıldı. 
+- 5000 hatası alınınca `error@akademikev.com` adresine mail atılacak şekilde düzenlendi.
+- Öğrenci bir sınıfa abone olunca redis kaynaklı search teacher api yanıtında bir hatalı listeleme oluyordu. Bu hata giderildi.

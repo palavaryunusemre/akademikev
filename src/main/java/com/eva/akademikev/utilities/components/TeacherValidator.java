@@ -4,19 +4,19 @@ import com.eva.akademikev.dataAccess.abstracts.ClassesDao;
 import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.types.dtos.output.TeacherClassOutput;
 import com.eva.akademikev.types.dtos.output.TeacherSearchOutput;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
 
-@Component
+@Component("teacherValidator")
+@RequiredArgsConstructor
 public class TeacherValidator {
-    @Autowired
-    private ClassesDao classRepository;
+    private final ClassesDao classRepository;
 
-    @Autowired
-    private CurrentUserService currentUserService;
+    private final CurrentUserService currentUserService;
 
     /**
      * Öğretmen listesindeki her öğretmenin, mevcut öğrenci için abonelik yapılabilecek
@@ -32,10 +32,11 @@ public class TeacherValidator {
             return false;
         }
 
+
         for (TeacherSearchOutput teacher : teachers) {
             List<TeacherClassOutput> availableClasses =
                     classRepository.getTeacherClasses(teacher.getTeacherId(), studentId);
-
+            System.out.println(availableClasses);
             if (availableClasses.isEmpty()) {
                 return false;
             }

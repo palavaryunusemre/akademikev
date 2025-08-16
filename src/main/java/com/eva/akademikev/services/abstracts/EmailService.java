@@ -17,4 +17,5 @@ public interface EmailService {
     void sendCouponCode(String to, String userName, String couponCode, CouponType couponType);
     void sendNewSubscriptionNotification(String to, String userName, String className);
     void sendCourseRequest(User user, String exam, String note);
+    void sendErrorMessage(String message);
 }

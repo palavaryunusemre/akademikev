@@ -1,7 +1,9 @@
 package com.eva.akademikev.utilities.exception;
 
+import com.eva.akademikev.services.abstracts.EmailService;
 import com.eva.akademikev.utilities.result.Result;
 import com.nimbusds.jose.JOSEException;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -20,7 +22,9 @@ import java.text.ParseException;
 import java.util.stream.Collectors;
 
 @ControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
+    private final EmailService emailService;
 
     Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
@@ -40,13 +44,15 @@ public class GlobalExceptionHandler {
         logger.error("handleGlobalException: " + ex.getMessage());
         logger.error("Error occurred while processing request: " + requestMethod + " " + requestUri);
         logger.error("handleGlobalException: "+ex.getMessage());
-        return new ResponseEntity<>("Bir hata oluştu. Lütfen daha sonra tekrar deneyin. "+ex, HttpStatus.BAD_REQUEST);
+        String message = "Error occurred while processing request: " + requestMethod + " " + requestUri + " Message: " + ex.getMessage();
+        emailService.sendErrorMessage(message);
+        return new ResponseEntity<>("Bir hata oluştu. Lütfen daha sonra tekrar deneyin.", HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(JOSEException.class)
     public ResponseEntity<?> handleJOSEException(JOSEException ex) {
         logger.error("handleJOSEException: "+ex.getMessage());
-            return new ResponseEntity<>("Kimlik doğrulama hatası: Yetkilendirme başarısız.", HttpStatus.UNAUTHORIZED);
+        return new ResponseEntity<>("Kimlik doğrulama hatası: Yetkilendirme başarısız.", HttpStatus.UNAUTHORIZED);
     }
 
     @ExceptionHandler(IOException.class)
