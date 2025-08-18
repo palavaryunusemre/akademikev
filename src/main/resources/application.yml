@@ -110,8 +110,8 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
     schemes:
-      - https
       - http
+      - https
   api-docs:
     path: /v3/api-docs
   packages-to-scan: com.eva.akademikev

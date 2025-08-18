@@ -242,3 +242,7 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - 5000 hataları için mesaj kısaltıldı. 
 - 5000 hatası alınınca `error@akademikev.com` adresine mail atılacak şekilde düzenlendi.
 - Öğrenci bir sınıfa abone olunca redis kaynaklı search teacher api yanıtında bir hatalı listeleme oluyordu. Bu hata giderildi.
+
+### v1.1.6
+- searchTeacher api yanıtında abone olunabilir sınıf sayıları hatalı idi. Düzeltildi.
+- subscription methodu için Transactional yapısı düzenlendi.

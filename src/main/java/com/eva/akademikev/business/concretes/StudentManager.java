@@ -83,6 +83,7 @@ public class StudentManager implements StudentService {
         }
         return new Result<>(false, 5005,"Geçersiz kullanıcı!");
     }
+    @Transactional
     @Override
     public Result<?> subcription(StudentSubcriptionRequest request) {
         if (request.getProductInputs() == null || request.getProductInputs().isEmpty()) {

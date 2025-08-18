@@ -105,7 +105,19 @@ public interface UserDao extends JpaRepository<User, UUID> {
          WHERE tl2.teacher_id = u.id
          LIMIT 1) as lessonName,
          COUNT(DISTINCT st.id) as studentCount,
-         COUNT(DISTINCT CASE WHEN c.new_subscriptions = true THEN c.id END) as classCount,
+         COUNT(DISTINCT CASE
+                     WHEN c.new_subscriptions = true
+                     AND NOT EXISTS (
+                         SELECT 1
+                         FROM student_teacher st2
+                         JOIN subscriptions s2 ON st2.subscription_id = s2.id
+                         WHERE st2.student_id = :studentId
+                         AND st2.teacher_id = u.id
+                         AND s2.class = c.id
+                         AND s2.status = true
+                     )
+                     THEN c.id
+                 END) as classCount,
          u.video_url as videoUrl
     FROM users u 
     JOIN teacher_lessons tl ON tl.teacher_id = u.id 
