@@ -95,6 +95,7 @@ bbb:
   callback:
     secret: ${BBB_CALLBACK_SECRET}
   recordPassword: ${BBB_RECORD_PASSWORD}
+
 app:
   oauth2:
     google:
@@ -134,5 +135,9 @@ paytr:
 frontend:
   base:
     url: https://akademikev.com/ #  http://localhost:3000/  https://akademikev.com/
+
+encryption:
+  secret-key: ${ATTRIBUTE_SECRET_KEY}
+  
 
 

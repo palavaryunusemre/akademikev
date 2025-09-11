@@ -518,7 +518,6 @@ public class TeacherManager implements TeacherService {
             return new Result<>(false, 5005, "Farklı sınavlardan aynı dersleri seçmeniz gerekmektedir.");
         List<TeacherLesson> teacherLessons = teacherLessonDao.findAllByUserTeacherId(request.getTeacherId());
         if(!teacherLessons.isEmpty()){
-            System.out.println("third-1: "+LocalDateTime.now());
             String existingLessonName = teacherLessons.iterator().next().getLessonExam().getLesson().getName();
             boolean isSameLesson = true;
             for (int lessonExamId : request.getLessonIds()) {
@@ -574,10 +573,12 @@ public class TeacherManager implements TeacherService {
         return new Result<>(true, 200);
     }
     private Result<String> validateClassInputs(ClassInput classInputs, UUID userId) {
+        // Bireysel sınıflar için 1 ders saati sınırlaması kaldırıldı!
+        /*
         if (ClassType.valueOf(classInputs.getClassType()) == ClassType.INDIVIDUAL)
             if (classInputs.getDates().size() > 1)
                 return new Result<>(false, 5005, "Bireysel sınıflar için 1 ders saati seçilebilir.");
-
+        */
         if (classesDao.control(classInputs.getClassName(), userId) != null) {
             return new Result<>(false, 5005,
                     classInputs.getClassName() + " ismi ile oluşturulmuş bir sınıf mevcut. Lütfen farklı bir isim ile sınıf oluşturunuz.");

@@ -246,3 +246,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.1.6
 - searchTeacher api yanıtında abone olunabilir sınıf sayıları hatalı idi. Düzeltildi.
 - subscription methodu için Transactional yapısı düzenlendi.
+
+### v1.1.7
+- Bireysel sınıflar için 1 ders saati sınırlaması kaldırıldı.

@@ -115,3 +115,6 @@ paytr:
 frontend:
   base:
     url: http://schkoll.com.tr/
+
+encryption:
+  secret-key: REDACTED_ENCRYPTION_KEY
