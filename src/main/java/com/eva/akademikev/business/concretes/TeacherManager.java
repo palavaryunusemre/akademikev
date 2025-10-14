@@ -566,6 +566,17 @@ public class TeacherManager implements TeacherService {
         userDao.save(user.get());
         return new Result<>(true,200);
     }
+    @Override
+    public Result<String> couponKey(TeacherCouponKeyRequest request) {
+        Optional<User> teacher = userDao.findById(request.getTeacherId());
+        if(teacher.isEmpty())
+            return new Result<>(false,5005,"Öğretmen bilgisi geçersiz!");
+        if(teacher.get().getCouponCode().isEmpty() || teacher.get().getCouponCode().isBlank()){
+            teacher.get().setCouponCode(request.getKey());
+            userDao.save(teacher.get());
+        }
+        return new Result<>(false,5005,"Öğretmen için daha önce oluşturulmuş kupon anahtarı mevcut!");
+    }
     private Result<String> validateExamSubExam(Integer subExamId, UUID teacherId) {
         if (teacherLessonDao.findBySubExamAndTeacher(subExamId, teacherId) == null) {
             return new Result<>(false, 5005, "Öğretmenin bu alt sınava ait dersi yok!");

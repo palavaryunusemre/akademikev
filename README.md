@@ -249,3 +249,7 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.1.7
 - Bireysel sınıflar için 1 ders saati sınırlaması kaldırıldı.
+
+### v1.1.8
+- Öğretmenler için özel indirim kuponu üretilmesi sağlandı.
+- Öğretmenler için kupon anahtarı oluşturulması sağlandı.

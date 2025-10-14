@@ -107,6 +107,8 @@ public class User implements UserDetails {
 
     private String address;
     private String videoUrl;
+    @Size(max = 5)
+    private String couponCode;
 
     @ManyToOne
     @JoinColumn(name = "reference",nullable = true)

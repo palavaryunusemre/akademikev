@@ -65,7 +65,10 @@ public class SecurityConfig {
                                 EDUCATION_PACKAGE+UPDATE_EDUCATION_PACKAGE_CLASSES,
                                 EDUCATION_PACKAGE+UPDATE_EDUCATION_PACKAGE_CLASSES_TIME,
                                 EDUCATION_PACKAGE+ASSIGN_LESSON_TEACHER,
-                                EDUCATION_PACKAGE+ASSIGN_CLASS_STUDENT
+                                EDUCATION_PACKAGE+ASSIGN_CLASS_STUDENT,
+                                COUPON+CREATE_COUPON,
+                                COUPON+CREATE_TEACHER_COUPON,
+                                TEACHER+SET_COUPON_KEY
                         ).hasAnyAuthority("ADMIN")
                         .requestMatchers(TEACHER + TEACHER_ACCOUNT_VISIBLE_UPDATE,
                                 TEACHER + GET_TEACHER_WEEKLY_CLASS,

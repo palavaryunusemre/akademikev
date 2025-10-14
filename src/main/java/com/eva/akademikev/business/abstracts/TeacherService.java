@@ -41,4 +41,5 @@ public interface TeacherService {
     Result<String> updateProfilePicture(UpdateImgRequest request);
     Result<String> assignLesson(AddLessonInput request);
     Result<String> setVideoUrl(SetVideoUrlRequest request);
+    Result<String> couponKey(TeacherCouponKeyRequest request);
 }

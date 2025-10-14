@@ -124,4 +124,8 @@ public class TeacherController {
     public ResponseEntity<Result<String>> setVideoUrl(@Valid @RequestBody SetVideoUrlRequest request){
         return ResponseEntity.ok(this.teacherService.setVideoUrl(request));
     }
+    @PostMapping(SET_COUPON_KEY)
+    public ResponseEntity<Result<String>> setCouponKey(@Valid @RequestBody TeacherCouponKeyRequest request){
+        return ResponseEntity.ok(this.teacherService.couponKey(request));
+    }
 }

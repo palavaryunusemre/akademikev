@@ -4,12 +4,15 @@ import com.eva.akademikev.business.abstracts.CouponService;
 import com.eva.akademikev.dataAccess.abstracts.ShoppingCartDao;
 import com.eva.akademikev.dataAccess.abstracts.StudentCouponDao;
 import com.eva.akademikev.dataAccess.abstracts.TeacherLessonDao;
+import com.eva.akademikev.dataAccess.abstracts.UserDao;
 import com.eva.akademikev.entities.concretes.ShoppingCart;
 import com.eva.akademikev.entities.concretes.StudentCoupon;
+import com.eva.akademikev.entities.concretes.User;
 import com.eva.akademikev.enums.ClassType;
 import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.types.dtos.output.CouponOutput;
 import com.eva.akademikev.types.request.CouponCreateRequest;
+import com.eva.akademikev.types.request.CreateTeacherCouponRequest;
 import com.eva.akademikev.utilities.result.DataResult;
 import com.eva.akademikev.utilities.result.Result;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,7 @@ public class CouponManager implements CouponService {
     private final StudentCouponDao studentCouponDao;
     private final ShoppingCartDao shoppingCartDao;
     private final TeacherLessonDao teacherLessonDao;
+    private final UserDao userDao;
     private static final int COUPON_LENGTH = 5;
     private final Random random = new Random();
     private static final String CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -105,6 +109,15 @@ public class CouponManager implements CouponService {
             return createCouponMethod(request.getCount(), "AK");
         else
             return createCouponMethod(request.getCount(), "");
+    }
+    @Override
+    public DataResult<List<CouponOutput>> createTeacherCoupon(CreateTeacherCouponRequest request) {
+        Optional<User> teacher = userDao.findById(request.getTeacherId());
+        if(teacher.isEmpty())
+            return new DataResult<>(false,5005,"Geçersiz öğretmen bilgisi!");
+        if(teacher.get().getCouponCode().isEmpty())
+            return new DataResult<>(false,5005,"Öğretmen için kupon kodu referans kod bilgisi eksik.");
+        return createCouponMethod(request.getCount(),teacher.get().getCouponCode());
     }
     private DataResult<List<CouponOutput>> createCouponMethod(Integer count, String key){
         List<StudentCoupon> coupons = new ArrayList<StudentCoupon>();
