@@ -19,4 +19,5 @@ public interface TeacherProjectionOutput {
     Long getStudentCount();
     Long getClassCount();
     String getVideoUrl();
+    String getCouponCode();
 }

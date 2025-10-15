@@ -170,7 +170,8 @@ public class TeacherManager implements TeacherService {
                                             first.getFirstName(),
                                             first.getLastName(),
                                             studentTeacherDao.findByUserTeacherId(first.getTeacherId()).size(),
-                                            first.getVideoUrl()
+                                            first.getVideoUrl(),
+                                            first.getCouponCode()
                                     );
                                 }
                         )
@@ -571,6 +572,8 @@ public class TeacherManager implements TeacherService {
         Optional<User> teacher = userDao.findById(request.getTeacherId());
         if(teacher.isEmpty())
             return new Result<>(false,5005,"Öğretmen bilgisi geçersiz!");
+        if(userDao.findByCouponCode(request.getKey()).isPresent())
+            return new Result<>(false,5005,"Bu kupon anahtarı kullanımdadır!");
         if(teacher.get().getCouponCode().isEmpty() || teacher.get().getCouponCode().isBlank()){
             teacher.get().setCouponCode(request.getKey());
             userDao.save(teacher.get());

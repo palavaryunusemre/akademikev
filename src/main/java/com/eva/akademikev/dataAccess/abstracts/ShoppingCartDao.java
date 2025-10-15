@@ -16,4 +16,5 @@ public interface ShoppingCartDao extends JpaRepository<ShoppingCart, Long> {
     Optional<ShoppingCart> findByUsersIdAndMockExamId(UUID studentId, UUID mockExamId);
     void deleteAllByMockExamIdAndStatus(UUID id, boolean status);
     Optional<ShoppingCart> findByUsersIdAndEducationPackageId(UUID currentUserId, Long id);
+    List<ShoppingCart> findAllByUsersIdAndStatusAndClassesUserId(UUID studentId, boolean b, UUID id);
 }

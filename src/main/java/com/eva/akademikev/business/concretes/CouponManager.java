@@ -40,65 +40,14 @@ public class CouponManager implements CouponService {
             return new Result<>(false, 5005, "Kupon kodu bulunamadı.");
         if (studentCoupon.get().getPaymentClasses() != null || shoppingCartDao.findByCouponsCouponCode(coupon).isPresent())
             return new Result<>(false, 5005, "Kupon kodu daha önce kullanılmıştır.");
-        if (coupon.substring(0, 3).equalsIgnoreCase("REH")) {
-            List<ShoppingCart> shoppingCarts = shoppingCartDao.findAllByUsersIdAndStatusAndClassesClassType(userId, true, ClassType.INDIVIDUAL);
-            if (!shoppingCarts.isEmpty()) {
-                boolean hasGuidanceCourse = false;
-                for (ShoppingCart cart : shoppingCarts) {
-                    if (cart.getCoupons() != null) {
-                        continue;
-                    }
-                    if (teacherLessonDao.findByUserTeacherIdAndLessonExamLessonId(
-                            cart.getClasses().getUser().getId(), 14).isPresent()) {
-                        cart.setCoupons(studentCoupon.get());
-                        shoppingCartDao.save(cart);
-                        return new Result<>(true, 200, String.format("Kupon kodunuz %s sınıfına uygulanmıştır.", cart.getClasses().getClassName()));
-                    }
-                }
-                if (!hasGuidanceCourse) {
-                    return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak sınıf bulunamadı!");
-                }
-            } else {
-                return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak sınıf bulunamadı!");
-            }
-        } else if (coupon.substring(0, 2).equalsIgnoreCase("AK")) {
-            List<ShoppingCart> shoppingCarts = shoppingCartDao.findAllByUsersIdAndStatusAndClassesClassType(userId, true, ClassType.GROUP);
-            if (!shoppingCarts.isEmpty()) {
-                boolean hasGuidanceCourse = false;
-                for (ShoppingCart cart : shoppingCarts) {
-                    if (cart.getCoupons() != null) {
-                        continue;
-                    }
-                    cart.setCoupons(studentCoupon.get());
-                    shoppingCartDao.save(cart);
-                    return new Result<>(true, 200, String.format("Kupon kodunuz %s sınıfına uygulanmıştır.", cart.getClasses().getClassName()));
-                }
-                if (!hasGuidanceCourse) {
-                    return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak sınıf bulunamadı!");
-                }
-            } else {
-                return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak sınıf bulunamadı!");
-            }
-        } else {
-            List<ShoppingCart> shoppingCarts = shoppingCartDao.findAllByUsersIdAndStatusAndClassesClassType(userId, true, ClassType.INDIVIDUAL);
-            if (!shoppingCarts.isEmpty()) {
-                boolean hasGuidanceCourse = false;
-                for (ShoppingCart cart : shoppingCarts) {
-                    if (cart.getCoupons() != null) {
-                        continue;
-                    }
-                    cart.setCoupons(studentCoupon.get());
-                    shoppingCartDao.save(cart);
-                    return new Result<>(true, 200, String.format("Kupon kodunuz %s sınıfına uygulanmıştır.", cart.getClasses().getClassName()));
-                }
-                if (!hasGuidanceCourse) {
-                    return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak sınıf bulunamadı!");
-                }
-            } else {
-                return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak sınıf bulunamadı!");
-            }
-        }
-        return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak sınıf bulunamadı!");
+        if(coupon.length() == 10)
+            return teacherCouponControl(studentCoupon.get(),userId);
+        else if (coupon.substring(0, 3).equalsIgnoreCase("REH"))
+            return rehCouponControl(studentCoupon.get(),userId);
+        else if (coupon.substring(0, 2).equalsIgnoreCase("AK"))
+            return groupCouponControl(studentCoupon.get(),userId);
+        else
+            return individualCouponControl(studentCoupon.get(),userId);
     }
     @Override
     public DataResult<List<CouponOutput>> createCoupon(CouponCreateRequest request) {
@@ -149,5 +98,71 @@ public class CouponManager implements CouponService {
         }
         studentCouponDao.saveAll(coupons);
         return new DataResult<>(outputs,true,200);
+    }
+    private Result<String> teacherCouponControl(StudentCoupon coupon,UUID studentId){
+        Optional<User> teacher = userDao.findByCouponCode(coupon.getCouponCode().substring(0, 5));
+        if (teacher.isEmpty()) {
+            return new Result<>(false, 5005, "Geçersiz kupon kodu!");
+        }
+        List<ShoppingCart> shoppingCarts = shoppingCartDao.findAllByUsersIdAndStatusAndClassesUserId(studentId, true, teacher.get().getId());
+        if (shoppingCarts.isEmpty()) {
+            return new Result<>(false, 5005,
+                    String.format("Sepetinizde %s öğretmenine ait sınıf bulunamadı!",
+                            teacher.get().getNickName()));
+        }
+        for (ShoppingCart cart : shoppingCarts) {
+            if (cart.getCoupons() == null) {
+                cart.setCoupons(coupon);
+                shoppingCartDao.save(cart);
+                return new Result<>(true, 200,
+                        String.format("Kupon kodunuz %s sınıfına uygulanmıştır.",
+                                cart.getClasses().getClassName()));
+            }
+        }
+        return new Result<>(false, 5005, String.format("Sepetinizde %s öğretmenine ait kupon kodu uygulanabilecek sınıf bulunamadı!",teacher.get().getNickName()));
+    }
+    private Result<String> rehCouponControl(StudentCoupon coupon,UUID studentId){
+        List<ShoppingCart> shoppingCarts = shoppingCartDao.findAllByUsersIdAndStatusAndClassesClassType(studentId, true, ClassType.INDIVIDUAL);
+        if(shoppingCarts.isEmpty())
+            return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak rehberlik sınıfı bulunamadı!");
+
+        for (ShoppingCart cart : shoppingCarts) {
+            if (cart.getCoupons() == null) {
+                if (teacherLessonDao.findByUserTeacherIdAndLessonExamLessonId(
+                        cart.getClasses().getUser().getId(), 14).isPresent()) {
+                    cart.setCoupons(coupon);
+                    shoppingCartDao.save(cart);
+                    return new Result<>(true, 200, String.format("Kupon kodunuz %s sınıfına uygulanmıştır.", cart.getClasses().getClassName()));
+                }
+            }
+        }
+        return new Result<>(false,5005,"Sepetinizde kupon kodu uygulabilecek rehberlik sınıfı bulunamadı!");
+    }
+    private Result<String> groupCouponControl(StudentCoupon coupon, UUID studentId){
+        List<ShoppingCart> shoppingCarts = shoppingCartDao.findAllByUsersIdAndStatusAndClassesClassType(studentId, true, ClassType.GROUP);
+        if(shoppingCarts.isEmpty())
+            return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak grup sınıf bulunamadı!");
+        for (ShoppingCart cart : shoppingCarts) {
+            if (cart.getCoupons() == null) {
+                cart.setCoupons(coupon);
+                shoppingCartDao.save(cart);
+                return new Result<>(true, 200, String.format("Kupon kodunuz %s sınıfına uygulanmıştır.", cart.getClasses().getClassName()));
+            }
+        }
+        return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak grup sınıf bulunamadı!");
+    }
+    private Result<String> individualCouponControl(StudentCoupon coupon, UUID studentId){
+        List<ShoppingCart> shoppingCarts = shoppingCartDao.findAllByUsersIdAndStatusAndClassesClassType(studentId, true, ClassType.INDIVIDUAL);
+        if(shoppingCarts.isEmpty())
+            return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak sınıf bulunamadı!");
+
+        for (ShoppingCart cart : shoppingCarts) {
+            if (cart.getCoupons() == null) {
+                cart.setCoupons(coupon);
+                shoppingCartDao.save(cart);
+                return new Result<>(true, 200, String.format("Kupon kodunuz %s sınıfına uygulanmıştır.", cart.getClasses().getClassName()));
+            }
+        }
+        return new Result<>(false, 5005, "Sepetinizde kupon uygulanacak sınıf bulunamadı!");
     }
 }
