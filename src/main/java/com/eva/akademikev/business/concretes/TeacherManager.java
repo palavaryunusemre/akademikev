@@ -567,6 +567,7 @@ public class TeacherManager implements TeacherService {
         userDao.save(user.get());
         return new Result<>(true,200);
     }
+    @CacheEvict(value = {TEACHERS},allEntries = true )
     @Override
     public Result<String> couponKey(TeacherCouponKeyRequest request) {
         Optional<User> teacher = userDao.findById(request.getTeacherId());
@@ -574,9 +575,10 @@ public class TeacherManager implements TeacherService {
             return new Result<>(false,5005,"Öğretmen bilgisi geçersiz!");
         if(userDao.findByCouponCode(request.getKey()).isPresent())
             return new Result<>(false,5005,"Bu kupon anahtarı kullanımdadır!");
-        if(teacher.get().getCouponCode().isEmpty() || teacher.get().getCouponCode().isBlank()){
-            teacher.get().setCouponCode(request.getKey());
+        if(teacher.get().getCouponCode() == null || teacher.get().getCouponCode().isBlank()){
+            teacher.get().setCouponCode(request.getKey().trim());
             userDao.save(teacher.get());
+            return new Result<>(true,200,"Kupon anahtarı eklendi.");
         }
         return new Result<>(false,5005,"Öğretmen için daha önce oluşturulmuş kupon anahtarı mevcut!");
     }

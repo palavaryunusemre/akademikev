@@ -257,3 +257,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.1.9
 - `getActiveTeacher` api yanıtına `couponCode` parametresi eklendi.
 - Sepette kupon uygulanırken öğretmene ait özel kupon kodu uygulanabilir hale getirildi.
+
+### v1.1.9.1
+- Bazı hatalar giderildi.

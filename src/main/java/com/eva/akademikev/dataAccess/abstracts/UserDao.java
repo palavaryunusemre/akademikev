@@ -67,7 +67,7 @@ public interface UserDao extends JpaRepository<User, UUID> {
             "u.first_name," +
             "u.last_name, " +
             "u.video_url, "+
-            "u.coupon_code"+
+            "u.coupon_code "+
             "FROM users u " +
             "JOIN teacher_lessons tl ON tl.teacher_id = u.id " +
             "JOIN lesson_exam le ON tl.lesson_exam_id = le.id " +
