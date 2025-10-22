@@ -64,8 +64,8 @@ public class CouponManager implements CouponService {
         Optional<User> teacher = userDao.findById(request.getTeacherId());
         if(teacher.isEmpty())
             return new DataResult<>(false,5005,"Geçersiz öğretmen bilgisi!");
-        if(teacher.get().getCouponCode().isEmpty())
-            return new DataResult<>(false,5005,"Öğretmen için kupon kodu referans kod bilgisi eksik.");
+        if(teacher.get().getCouponCode() == null ||  teacher.get().getCouponCode().isEmpty())
+            return new DataResult<>(false,5005,"Öğretmen için kupon anahtarı tanımlanmamıştır! Kupon anahtarını kontrol ediniz.");
         return createCouponMethod(request.getCount(),teacher.get().getCouponCode());
     }
     private DataResult<List<CouponOutput>> createCouponMethod(Integer count, String key){

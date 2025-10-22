@@ -260,3 +260,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.1.9.1
 - Bazı hatalar giderildi.
+
+### v1.1.9.2
+- Kupon kontrolleri ile alakalı bazı hatalar düzeltildi.

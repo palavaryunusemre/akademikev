@@ -17,6 +17,5 @@ public class CreateTeacherCouponRequest {
     @NotNull(message = "Üretilecek kupon sayısı belirtilmelidir!")
     private Integer count;
     @NotNull(message = "Öğretmen bilgisi eksik!")
-    @NotBlank(message = "Öğretmen bilgisi eksik!")
     private UUID teacherId;
 }

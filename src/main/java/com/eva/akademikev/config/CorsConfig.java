@@ -16,7 +16,7 @@ public class CorsConfig implements WebMvcConfigurer {
                         "http://localhost:3000",
                         "android-app://com.sorudunyasi.app",
                         "ios-app://com.sorudunyasi.app",
-                        "https://api.schkoll.com.tr",
+                        "https://api.akademikev.com",
                         "https://akademikev.com/",
                         "https://www.akademikev.com/"
                         )
