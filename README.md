@@ -263,3 +263,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.1.9.2
 - Kupon kontrolleri ile alakalı bazı hatalar düzeltildi.
+
+### v1.2.0
+- Öğrencilerin test oluşturabilmeleri için entityler oluşturuldu.

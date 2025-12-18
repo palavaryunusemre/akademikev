@@ -167,6 +167,9 @@ public class User implements UserDetails {
     private Set<PaymentClasses> paymentClasses;
     @OneToMany(mappedBy = "users")
     private Set<EducationPackageLessonTeacher> educationPackageLessonTeachers;
+    @OneToMany(mappedBy = "users")
+    private Set<StudentCustomTest> studentCustomTests;
+
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

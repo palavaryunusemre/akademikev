@@ -41,4 +41,7 @@ public class LessonExam {
     private Set<TeacherLesson> teacherLessons;
     @OneToMany(mappedBy = "lessonExam")
     private Set<EducationPackageLessons> educationPackageLessons;
+    @OneToMany(mappedBy = "lessonExam")
+    private Set<QuestionPool> questionPools;
+
 }
