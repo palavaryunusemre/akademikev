@@ -1,5 +1,6 @@
 package com.eva.akademikev.api.controller;
 
+import com.eva.akademikev.business.abstracts.QuestionPoolService;
 import com.eva.akademikev.business.abstracts.StudentService;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.response.StudentGeneralScoresResponse;
@@ -18,6 +19,7 @@ import static com.eva.akademikev.config.RestApis.*;
 @RequiredArgsConstructor
 public class StudentController {
     private final StudentService studentService;
+    private final QuestionPoolService questionPoolService;
     @PostMapping(GET_RECOMMEND_EXAM)
     public ResponseEntity<?> getRecommendExam(@Valid @RequestBody GetUserRequest getUserRequest){
         return ResponseEntity.ok(this.studentService.getRecommendExamId(getUserRequest));
@@ -63,6 +65,10 @@ public class StudentController {
     @GetMapping(GENERAL_SCORES)
     public ResponseEntity<DataResult<StudentGeneralScoresResponse>> generalScore(){
         return ResponseEntity.ok(this.studentService.generalScore());
+    }
+    @PostMapping(GENERATE_CUSTOM_TEST)
+    public ResponseEntity<Result<String>> generateCustomTest(@Valid @RequestBody GenerateCustomTestRequest request){
+        return ResponseEntity.ok(this.questionPoolService.generateCustomTest(request));
     }
 
 }

@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.sql.ResultSet;
 import java.util.List;
 
 import static com.eva.akademikev.config.RestApis.*;
@@ -33,6 +34,7 @@ public class AdminController {
     private final ClassService classService;
     private final DiscountService discountService;
     private final TestService testService;
+    private final QuestionPoolService questionPoolService;
     @PostMapping(CREATE_EXAM)
     public ResponseEntity<?> createExam(@Valid @RequestBody ExamRequest examRequest){
         return ResponseEntity.ok(this.examService.createExam(examRequest));
@@ -144,5 +146,9 @@ public class AdminController {
     @PostMapping(value = EXAM_GEN,consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Result<String>> examGen(@Valid @ModelAttribute MockExamRequest request) {
         return ResponseEntity.ok(testService.createTesting(request));
+    }
+    @PostMapping(value = QUESTION_POOL,consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Result<String>> questionPool(@Valid @ModelAttribute QuestionPoolRequest request){
+        return ResponseEntity.ok(questionPoolService.create(request));
     }
 }

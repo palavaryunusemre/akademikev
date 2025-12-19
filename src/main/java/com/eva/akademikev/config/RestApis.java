@@ -167,4 +167,6 @@ public class RestApis {
     public static final String CREATE_COUPON = "/createCoupon";
     public static final String CREATE_TEACHER_COUPON = "/createTeacherCoupon";
     public static final String SET_COUPON_KEY = "/setCouponKey";
+    public static final String QUESTION_POOL = "/questionPool";
+    public static final String GENERATE_CUSTOM_TEST = "/generateCustomTest";
 }

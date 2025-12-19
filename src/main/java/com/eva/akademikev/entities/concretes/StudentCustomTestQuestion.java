@@ -31,7 +31,7 @@ public class StudentCustomTestQuestion {
     @Column(name = "correct_option",nullable = true)
     private CorrectOption answer;
     @Column(columnDefinition = "boolean default true")
-    private boolean status;
+    private boolean status; // Sorunun doğru cevaplanıp cevaplanmadığını belirtir.
     @CreationTimestamp
     @Column(updatable = false, name="created_at")
     private Date createdAt;

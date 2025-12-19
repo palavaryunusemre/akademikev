@@ -266,3 +266,7 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.2.0
 - Öğrencilerin test oluşturabilmeleri için entityler oluşturuldu.
+
+### v1.2.1
+- Admin panelinden soru havuzuda alt sınav - ders bazlı soruların eklenebilmesi için `questionPool` api'si eklendi.
+- Öğrencileri test oluştururabilmesi için `generateCustomTest` api'si eklendi.
