@@ -269,4 +269,11 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.2.1
 - Admin panelinden soru havuzuda alt sınav - ders bazlı soruların eklenebilmesi için `questionPool` api'si eklendi.
-- Öğrencileri test oluştururabilmesi için `generateCustomTest` api'si eklendi.
+- Öğrencileri test oluşturabilmesi için `generateCustomTest` api'si eklendi.
+
+### v1.2.2
+- Öğrencilerin oluşturdukları testleri görebilmeleri için `getStudentCustomTests` api'si eklendi.
+- Öğrencilerin oluşturdukları testleri sorularını görebilmesi için `getStudentCustomTestQuestions` api'si eklendi.
+- Öğrencilerin oluşturdukları testleri çözdükten sonra tamamlamak için `endStudentCustomTest` api'si eklendi.
+- Öğrencileri oluşturdukları testlerin sonuçlarıda öğrencinin genel skor verilerine eklendi.
+- Öğrenciler test bilgilerini görürken doğru, yanlış ve boş soru sayılarını görebilmektedir. Böylelikle test bazlı doğruluk oranı hesaplanabilmektedir.

@@ -29,8 +29,11 @@ public class StudentCustomTest {
     private Integer correctAnswerCount;
     private Integer wrongAnswerCount;
     private Integer blankAnswerCount;
-    @Column(columnDefinition = "boolean default true")
-    private boolean status;
+    @Column(columnDefinition = "boolean default false")
+    private boolean status; // Test çözüldü - çözülmedi
+    @ManyToOne
+    @JoinColumn(name="lessonExam")
+    private LessonExam lessonExam;
     @CreationTimestamp
     @Column(updatable = false, name="created_at")
     private Date createdAt;

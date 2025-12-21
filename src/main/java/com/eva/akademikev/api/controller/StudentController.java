@@ -2,6 +2,10 @@ package com.eva.akademikev.api.controller;
 
 import com.eva.akademikev.business.abstracts.QuestionPoolService;
 import com.eva.akademikev.business.abstracts.StudentService;
+import com.eva.akademikev.types.dtos.input.StudentMockExamQuestionInput;
+import com.eva.akademikev.types.dtos.output.GetCustomTestOutput;
+import com.eva.akademikev.types.dtos.output.MockExamQuestionOutput;
+import com.eva.akademikev.types.dtos.output.StudentCustomTestQuestionOutput;
 import com.eva.akademikev.types.request.*;
 import com.eva.akademikev.types.response.StudentGeneralScoresResponse;
 import com.eva.akademikev.types.response.StudentInformationResponse;
@@ -12,6 +16,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
 import static com.eva.akademikev.config.RestApis.*;
 
 @RestController
@@ -70,5 +77,16 @@ public class StudentController {
     public ResponseEntity<Result<String>> generateCustomTest(@Valid @RequestBody GenerateCustomTestRequest request){
         return ResponseEntity.ok(this.questionPoolService.generateCustomTest(request));
     }
-
+    @GetMapping(GET_STUDENT_CUSTOM_TESTS)
+    public ResponseEntity<DataResult<List<GetCustomTestOutput>>> getStudentCustomTests(){
+        return ResponseEntity.ok(this.questionPoolService.getStudentCustomTests());
+    }
+    @GetMapping(GET_STUDENT_CUSTOM_TEST_QUESTIONS)
+    public ResponseEntity<DataResult<List<StudentCustomTestQuestionOutput>>> getStudentCustomTestQuestions(@RequestParam Long id){
+        return ResponseEntity.ok(this.questionPoolService.getStudentCustomTestQuestions(id));
+    }
+    @PostMapping(END_STUDENT_CUSTOM_TEST)
+    public ResponseEntity<Result<String>> endStudentCustomTest(@Valid @RequestBody List<StudentMockExamQuestionInput> inputs){
+        return ResponseEntity.ok(this.questionPoolService.endStudentCustomTest(inputs));
+    }
 }

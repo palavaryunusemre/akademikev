@@ -43,5 +43,7 @@ public class LessonExam {
     private Set<EducationPackageLessons> educationPackageLessons;
     @OneToMany(mappedBy = "lessonExam")
     private Set<QuestionPool> questionPools;
+    @OneToMany(mappedBy = "lessonExam")
+    private Set<StudentCustomTest> studentCustomTests;
 
 }
