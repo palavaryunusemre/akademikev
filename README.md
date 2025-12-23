@@ -277,3 +277,9 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Öğrencilerin oluşturdukları testleri çözdükten sonra tamamlamak için `endStudentCustomTest` api'si eklendi.
 - Öğrencileri oluşturdukları testlerin sonuçlarıda öğrencinin genel skor verilerine eklendi.
 - Öğrenciler test bilgilerini görürken doğru, yanlış ve boş soru sayılarını görebilmektedir. Böylelikle test bazlı doğruluk oranı hesaplanabilmektedir.
+
+### v1.2.3
+- Öğrencinin test oluşturma süreci asenkron olarak ayarlandı.
+- Öğrenci 5 dakikada 1 test üretebilmektedir.
+- Öğrenciye e-mail ile test oluşturulma sonucunda bildirim gönderilmektedir.
+- Bir kaç düzeltme yapıldı.

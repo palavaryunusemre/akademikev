@@ -263,4 +263,39 @@ public class EmailServiceImpl implements EmailService {
         """,message));
         emailSender.send(teacherMessage);
     }
+    @SneakyThrows
+    @Override
+    public void sendCustomTestSuccessNotification(User user, String testName) {
+        Context context = new Context();
+        context.setVariable("userName", user.getFirstName()+" "+user.getLastName());
+        context.setVariable("testName", testName);
+        String emailContent = templateEngine.process("custom-test-success-template", context);
+        MimeMessage message = emailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+        helper.setFrom(fromEmail);
+        helper.setTo(user.getEmail());
+        helper.setSubject("Testiniz oluşturulmuştur.");
+        helper.setText(emailContent, true);
+
+        emailSender.send(message);
+    }
+
+    @Override
+    @SneakyThrows
+    public void sendCustomTestErrorNotification(User user, String error) {
+        Context context = new Context();
+        context.setVariable("userName", user.getFirstName()+" "+user.getLastName());
+        context.setVariable("error", error);
+        String emailContent = templateEngine.process("custom-test-error-template", context);
+        MimeMessage message = emailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+        helper.setFrom(fromEmail);
+        helper.setTo(user.getEmail());
+        helper.setSubject("Testiniz oluşturulamadı!");
+        helper.setText(emailContent, true);
+
+        emailSender.send(message);
+    }
 }

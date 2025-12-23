@@ -5,6 +5,7 @@ import com.eva.akademikev.dataAccess.abstracts.*;
 import com.eva.akademikev.entities.concretes.*;
 import com.eva.akademikev.enums.CorrectOption;
 import com.eva.akademikev.enums.ExamPointEnum;
+import com.eva.akademikev.services.abstracts.EmailService;
 import com.eva.akademikev.services.concretes.CurrentUserService;
 import com.eva.akademikev.types.dtos.input.StudentMockExamQuestionInput;
 import com.eva.akademikev.types.dtos.jsonOutput.MockExamOutput;
@@ -18,6 +19,8 @@ import com.eva.akademikev.utilities.result.Result;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cglib.core.Local;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +45,7 @@ public class QuestionPoolManager implements QuestionPoolService {
     private final StudentCustomTestQuestionDao studentCustomTestQuestionDao;
     private final StudentCustomTestDao studentCustomTestDao;
     private final StudentGeneralScoreDao studentGeneralScoreDao;
+    private final EmailService emailService;
     @Override
     @Transactional
     public Result<String> create(QuestionPoolRequest request) {
@@ -64,6 +68,7 @@ public class QuestionPoolManager implements QuestionPoolService {
             return new Result<>(false,5005,"Geçersiz ders bilgisi!");
         if(request.getQuestionCount() != 10 && request.getQuestionCount() != 20)
             return new Result<>(false,5005,"Soru adeti 10 ya da 20 olabilir!");
+
         // ──────────────────────── 5 DAKİKA KURALI ────────────────────────
         Optional<StudentCustomTest> lastTest = studentCustomTestDao
                 .findTopByUsersIdOrderByCreatedAtDesc(user.get().getId());
@@ -86,7 +91,9 @@ public class QuestionPoolManager implements QuestionPoolService {
         if(allQuestions.isEmpty())
             return new Result<>(false,5005,"Belirtilen sınav ve ders için soru bulunamadı!");
 
-        return saveCustomTest(request.getQuestionCount(),lessonExam.get(),user.get(),getQuestions(user.get(),lessonExam.get(),allQuestions));
+        generateCustomTestAsync(user.get(), lessonExam.get(), request.getQuestionCount());
+
+        return new Result<>(true, 200, "Testiniz oluşturuluyor. Hazır olduğunda 'Testlerim' ekranından görebilirsiniz.");
     }
     @Override
     public DataResult<List<GetCustomTestOutput>> getStudentCustomTests() {
@@ -161,6 +168,55 @@ public class QuestionPoolManager implements QuestionPoolService {
         Optional<User> userOpt = userDao.findById(currentUserId);
         return userOpt.map(user -> endMethod(user, inputs)).orElseGet(() -> new Result<>(false, 5005, "Geçersiz kullanıcı!"));
     }
+    @Async
+    @Transactional
+    public void generateCustomTestAsync(User user, LessonExam lessonExam, Integer questionCount) {
+        try {
+            List<QuestionPool> candidateQuestions = questionPoolDao.findAvailableQuestionsForUser(user.getId(),lessonExam.getId());
+
+            int availableCount = candidateQuestions.size();
+            if (availableCount == 0) {
+                emailService.sendCustomTestErrorNotification(user,"Soru havuzundaki tüm soruları çözdünüz!");
+            }
+
+            int selectCount = Math.min(questionCount, availableCount);
+            Collections.shuffle(candidateQuestions);
+            List<QuestionPool> selectedQuestions = candidateQuestions.subList(0, selectCount);
+
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+            String testName = "Özel Tekrar Testi - " + lessonExam.getLesson().getName() + " - " + LocalDateTime.now().format(formatter);
+
+            // Test kaydı oluştur (henüz sorular eklenmedi)
+            StudentCustomTest customTest = StudentCustomTest.builder()
+                    .testName(testName)
+                    .users(user)
+                    .questionCount(selectCount)
+                    .correctAnswerCount(0)
+                    .wrongAnswerCount(0)
+                    .blankAnswerCount(selectCount)
+                    .status(false)  // Çözülmedi
+                    .lessonExam(lessonExam)
+                    .build();
+
+            StudentCustomTest savedTest = studentCustomTestDao.save(customTest);
+
+            // Soruları ekle
+            List<StudentCustomTestQuestion> testQuestions = selectedQuestions.stream()
+                    .map(qp -> StudentCustomTestQuestion.builder()
+                            .studentCustomTest(savedTest)
+                            .questionPool(qp)
+                            .answer(null)
+                            .status(true)  // Henüz cevaplanmadı, ama doğru/yanlış durumu için true başlangıç
+                            .build())
+                    .collect(Collectors.toList());
+
+            studentCustomTestQuestionDao.saveAll(testQuestions);
+            emailService.sendCustomTestSuccessNotification(user,testName);
+
+        } catch (Exception e) {
+            emailService.sendErrorMessage("Custom test error detail: "+e.getMessage());
+        }
+    }
     private Result<String> createFunction(QuestionPoolRequest request){
         String jsonContent;
         try {
@@ -180,11 +236,11 @@ public class QuestionPoolManager implements QuestionPoolService {
             }
 
             savedQuestionPoolData(lessonExam.get(), jsonData);
-            return new Result<>(true, 200, "Test başarıyla oluşturuldu.");
+            return new Result<>(true, 200, "Dosya başarılı bir şekilde yüklendi.");
         } catch (JsonProcessingException e) {
             return new Result<>(false, 5005, "JSON parse hatası: " + e.getMessage());
         } catch (Exception e) {
-            return new Result<>(false, 5005, "Test oluşturulurken hata: " + e.getMessage());
+            return new Result<>(false, 5005, "Dosya yüklenirken bir hata oluştu: " + e.getMessage());
         }
     }
     private void savedQuestionPoolData(LessonExam lessonExam, MockExamOutput jsonData) {
@@ -204,57 +260,6 @@ public class QuestionPoolManager implements QuestionPoolService {
                 .collect(Collectors.toList());
 
         questionPoolDao.saveAll(questionPools);
-    }
-    private List<QuestionPool> getQuestions(User user,LessonExam lessonExam, List<QuestionPool> allQuestions){
-        List<StudentCustomTestQuestion> previousAnswers = studentCustomTestQuestionDao
-                .findAllByStudentCustomTestUsersIdAndQuestionPoolLessonExamId(user.getId(),lessonExam.getId());
-        // Yanlış cevaplanan questionPool id'leri (status = false)
-        Set<Long> wrongAnsweredIds = previousAnswers.stream()
-                .filter(q -> !q.isStatus())
-                .map(q -> q.getQuestionPool().getId())
-                .collect(Collectors.toSet());
-        // Çözülmüş (herhangi bir cevap girişi olan) id'ler
-        Set<Long> solvedIds = previousAnswers.stream()
-                .map(q -> q.getQuestionPool().getId())
-                .collect(Collectors.toSet());
-        // Yanlış veya hiç çözülmemiş soruların listesi
-        return allQuestions.stream()
-                .filter(q -> wrongAnsweredIds.contains(q.getId()) || !solvedIds.contains(q.getId()))
-                .collect(Collectors.toList());
-    }
-    private Result<String> saveCustomTest(Integer questionCount, LessonExam lessonExam, User user, List<QuestionPool> candidateQuestions){
-        int availableCount = candidateQuestions.size();
-        if(availableCount == 0)
-            return new Result<>(false, 5005, "Soru bulunamadı!");
-        int selectCount = Math.min(questionCount, availableCount);
-        Collections.shuffle(candidateQuestions);  // Rastgele karıştır
-        List<QuestionPool> selectedQuestions = candidateQuestions.subList(0, selectCount);
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-        // Yeni StudentCustomTest oluştur ve kaydet
-        StudentCustomTest customTest = StudentCustomTest.builder()
-                .testName("Özel Tekrar Testi - " + lessonExam.getLesson() + " - " + LocalDateTime.now().format(formatter))
-                .users(user)
-                .questionCount(selectCount)
-                .correctAnswerCount(0)
-                .wrongAnswerCount(0)
-                .blankAnswerCount(selectCount)
-                .status(false)
-                .lessonExam(lessonExam)
-                .build();
-
-        // Seçilen sorular için StudentCustomTestQuestion oluştur (cevap henüz yok)
-        StudentCustomTest finalCustomTest = studentCustomTestDao.save(customTest);
-        List<StudentCustomTestQuestion> testQuestions = selectedQuestions.stream()
-                .map(qp -> StudentCustomTestQuestion.builder()
-                        .studentCustomTest(finalCustomTest)
-                        .questionPool(qp)
-                        .answer(null)
-                        .status(true)
-                        .build())
-                .collect(Collectors.toList());
-
-        studentCustomTestQuestionDao.saveAll(testQuestions);
-        return new Result<>(true, 200, String.format("%s testiniz başarıyla oluşturuldu. Testlerim ekranından testinize göz atabilir ve çözebilirsiniz.",finalCustomTest.getTestName()));
     }
     private Result<String> endMethod(User user, List<StudentMockExamQuestionInput> inputs){
         int correctCount = 0;

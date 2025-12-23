@@ -18,4 +18,6 @@ public interface EmailService {
     void sendNewSubscriptionNotification(String to, String userName, String className);
     void sendCourseRequest(User user, String exam, String note);
     void sendErrorMessage(String message);
+    void sendCustomTestSuccessNotification(User user, String testName);
+    void sendCustomTestErrorNotification(User user, String error);
 }
