@@ -283,3 +283,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 - Öğrenci 5 dakikada 1 test üretebilmektedir.
 - Öğrenciye e-mail ile test oluşturulma sonucunda bildirim gönderilmektedir.
 - Bir kaç düzeltme yapıldı.
+
+### v1.2.3.1
+- Bazı hatalar giderildi.

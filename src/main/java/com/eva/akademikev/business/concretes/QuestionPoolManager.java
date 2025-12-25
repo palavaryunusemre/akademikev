@@ -150,7 +150,7 @@ public class QuestionPoolManager implements QuestionPoolService {
                         index.getQuestionPool().getOptionD(),
                         index.getQuestionPool().getOptionE(),
                         index.getStudentCustomTest().isStatus() ? index.getQuestionPool().getCorrectOption().toString() : null,
-                        index.getStudentCustomTest().isStatus() ? index.getAnswer().toString() : null,
+                        index.getStudentCustomTest().isStatus() && index.getAnswer() != null ? index.getAnswer().toString() : null,
                         index.getStudentCustomTest().isStatus() ? index.getQuestionPool().getExplanation() : null,
                         index.getStudentCustomTest().isStatus() ? index.getQuestionPool().getLessonExam().getLesson().getName() : null,
                         index.getStudentCustomTest().isStatus() ? index.getQuestionPool().getSubjects() : null
