@@ -104,7 +104,7 @@ public class QuestionPoolManager implements QuestionPoolService {
             return new DataResult<>(false, 5005, "Geçersiz kullanıcı bilgisi!");
         List<StudentCustomTest> data = studentCustomTestDao.findByUsersId(user.get().getId());
         if (data.isEmpty())
-            return new DataResult<>(false, 5005, "Test bulunamadı!");
+            return new DataResult<>(null,true, 200);
         List<GetCustomTestOutput> outputs = data
                 .stream().map(
                         index ->

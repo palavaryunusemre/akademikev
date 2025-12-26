@@ -286,3 +286,6 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 
 ### v1.2.3.1
 - Bazı hatalar giderildi.
+
+### v1.2.3.2
+- Bazı düzeltmeler yapıldı.
