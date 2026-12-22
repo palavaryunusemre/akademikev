@@ -31,3 +31,45 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Eclipse / Maven ###
+.project
+.classpath
+.settings/
+bin/
+*.class
+*.jar
+*.war
+*.ear
+!.mvn/wrapper/maven-wrapper.jar
+dependency-reduced-pom.xml
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+release.properties
+
+### Logs & JVM crash dumps ###
+log/
+logs/
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+### Uploaded / runtime data ###
+questionImages/
+
+### Secrets & local config ###
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+application-local.yml
+application-local.properties
+application-secret*.yml
+
+### OS ###
+.DS_Store
+Thumbs.db
+desktop.ini
