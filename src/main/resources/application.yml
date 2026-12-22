@@ -44,7 +44,7 @@ spring:
       client:
         registration:
           google:
-            client-id: REDACTED_GOOGLE_CLIENT_ID
+            client-id: ${GOOGLE_CLIENT_ID}
             client-secret: ${GOOGLE_CLIENT_SECRET}
             scope:
               - email
@@ -100,8 +100,8 @@ app:
   oauth2:
     google:
       client-id:
-        ios: REDACTED_GOOGLE_CLIENT_ID_IOS
-        android: REDACTED_GOOGLE_CLIENT_ID_ANDROID
+        ios: ${GOOGLE_CLIENT_ID_IOS}
+        android: ${GOOGLE_CLIENT_ID_ANDROID}
   upload:
     dir: /var/app/images # /var/app/images D:/upload-dir
   image:

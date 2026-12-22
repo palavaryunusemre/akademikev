@@ -73,3 +73,6 @@ application-secret*.yml
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Keep the example env file
+!.env.example

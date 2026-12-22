@@ -21,7 +21,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/QuestionWorld #docker: jdbc:postgresql://postgres:5432/QuestionWorld localde: jdbc:postgresql://localhost:5432/QuestionWorld
     username: postgres
-    password: REDACTED_DB_PASSWORD
+    password: ${DB_PASSWORD:changeme}
   redis:
     host: redis
     port: 6379
@@ -37,15 +37,15 @@ spring:
   security:
     user:
       name: admin
-      password: REDACTED_ADMIN_PASSWORD
+      password: ${USER_PASSWORD:changeme}
     jwt:
-      secret-key: REDACTED_JWT_SECRET
+      secret-key: ${JWT_SECRET_KEY:0000000000000000000000000000000000000000000000000000000000000000}
     oauth2:
       client:
         registration:
           google:
-            client-id: REDACTED_GOOGLE_CLIENT_ID
-            client-secret: REDACTED_GOOGLE_CLIENT_SECRET
+            client-id: ${GOOGLE_CLIENT_ID:test-client-id}
+            client-secret: ${GOOGLE_CLIENT_SECRET:test-client-secret}
             scope:
               - email
               - profile
@@ -53,7 +53,7 @@ spring:
     host: schkoll.com.tr
     port: 587
     username: info@schkoll.com.tr
-    password: REDACTED_MAIL_PASSWORD
+    password: ${MAIL_PASSWORD:changeme}
     properties:
       mail:
         smtp:
@@ -69,19 +69,19 @@ logging:
 bbb:
   server:
     url: https://manager.bigbluemeeting.com/bigbluebutton/
-    secret: REDACTED_BBB_SECRET
+    secret: ${BBB_SECRET_KEY:changeme}
   logo: https://png.pngtree.com/element_pic/00/16/09/2057e0eecf792fb.jpg
   maxParticipants: 50
   duration: 60
   callback:
-    secret: REDACTED_BBB_CALLBACK_SECRET
-  recordPassword: REDACTED_BBB_RECORD_PASSWORD
+    secret: ${BBB_CALLBACK_SECRET:changeme}
+  recordPassword: ${BBB_RECORD_PASSWORD:changeme}
 app:
   oauth2:
     google:
       client-id:
-        ios: REDACTED_GOOGLE_CLIENT_ID_IOS
-        android: REDACTED_GOOGLE_CLIENT_ID_ANDROID
+        ios: ${GOOGLE_CLIENT_ID_IOS:test-ios-client-id}
+        android: ${GOOGLE_CLIENT_ID_ANDROID:test-android-client-id}
   upload:
     dir: /var/app/images # /var/app/images D:/upload-dir
   image:
@@ -99,8 +99,8 @@ springdoc:
 
 paytr:
   merchant-id: 538755
-  merchant-key: REDACTED_MERCHANT_KEY
-  merchant-salt: REDACTED_MERCHANT_SALT
+  merchant-key: ${MERCHANT_KEY:changeme}
+  merchant-salt: ${MERCHANT_SALT:changeme}
   success-url: https://schkoll.com.tr/payment/success
   fail-url: https://schkoll.com.tr/payment/fail
   card: card
@@ -117,4 +117,4 @@ frontend:
     url: http://schkoll.com.tr/
 
 encryption:
-  secret-key: REDACTED_ENCRYPTION_KEY
+  secret-key: ${ATTRIBUTE_SECRET_KEY:0123456789abcdef}
