@@ -48,6 +48,7 @@ services:
       - SPRING_MAIL_PASSWORD=${MAIL_PASSWORD}
       - SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true
       - SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true
+      - COURSE_REQUEST_NOTIFY_EMAIL=${COURSE_REQUEST_NOTIFY_EMAIL}
       - BBB_SERVER_URL=https://manager.bigbluemeeting.com/bigbluebutton/
       - BBB_SERVER_SECRET=${BBB_SECRET_KEY}
       - BBB_LOGO=https://png.pngtree.com/element_pic/00/16/09/2057e0eecf792fb.jpg

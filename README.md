@@ -128,7 +128,7 @@ Backend (`app` servisi) için önemli ortam değişkenleri:
 ### v1.0.4
 - Eğitmenlerin tanıtım videosu eklenmesi ve düzenlenmesi için `/setVideoUrl` api'si eklendi.
 - `/getAllTeacher` ve `/searchTeachers` apilerinin response içerisine `videoUrl` satırı eklendi.
-- Öğrenci kurs talebi oluşturduğunda `admin@example.com` email adresine mail gönderilmektedir.
+- Öğrenci kurs talebi oluşturduğunda `COURSE_REQUEST_NOTIFY_EMAIL` ortam değişkeninde tanımlı email adresine mail gönderilmektedir.
 
 ### v1.0.5
 - Toplantı saati güncellenirken toplantı yapılmış ise toplantı süresi sıfırlanmıyordu. Bu düzeltildi.

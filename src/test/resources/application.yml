@@ -77,6 +77,8 @@ bbb:
     secret: ${BBB_CALLBACK_SECRET:changeme}
   recordPassword: ${BBB_RECORD_PASSWORD:changeme}
 app:
+  course-request:
+    notify-email: ${COURSE_REQUEST_NOTIFY_EMAIL:admin@example.com}
   oauth2:
     google:
       client-id:

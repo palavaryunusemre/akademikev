@@ -27,6 +27,8 @@ public class EmailServiceImpl implements EmailService {
     private final SpringTemplateEngine templateEngine;
     @Value("${spring.mail.username}")
     private String fromEmail;
+    @Value("${app.course-request.notify-email}")
+    private String courseRequestNotifyEmail;
 
     @Override
     public void sendSimpleMessage(String to, String subject, String text) {
@@ -236,7 +238,7 @@ public class EmailServiceImpl implements EmailService {
         String from = "info@akademikev.com";
         SimpleMailMessage teacherMessage = new SimpleMailMessage();
         teacherMessage.setFrom(from);
-        teacherMessage.setTo("admin@example.com");
+        teacherMessage.setTo(courseRequestNotifyEmail);
         teacherMessage.setSubject("Kurs talebi bildirimi");
         teacherMessage.setText(String.format("""
                 Talepte bulunan öğrenci bilgileri:

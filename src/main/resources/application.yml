@@ -97,6 +97,8 @@ bbb:
   recordPassword: ${BBB_RECORD_PASSWORD}
 
 app:
+  course-request:
+    notify-email: ${COURSE_REQUEST_NOTIFY_EMAIL}
   oauth2:
     google:
       client-id:
