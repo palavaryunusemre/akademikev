@@ -29,6 +29,10 @@ public class EmailServiceImpl implements EmailService {
     private String fromEmail;
     @Value("${app.course-request.notify-email}")
     private String courseRequestNotifyEmail;
+    @Value("${app.backup.notify-email}")
+    private String backupNotifyEmail;
+    @Value("${app.teacher-application.notify-email}")
+    private String teacherApplicationNotifyEmail;
 
     @Override
     public void sendSimpleMessage(String to, String subject, String text) {
@@ -134,7 +138,7 @@ public class EmailServiceImpl implements EmailService {
         MimeMessage message = emailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
         helper.setFrom(fromEmail);
-        helper.setTo("backup-admin@example.com");
+        helper.setTo(backupNotifyEmail);
         helper.setSubject("Veri tabanı yedek");
         helper.setText("Database backup file is attached.");
         File backupFile = new File(backupFilePath);
@@ -181,7 +185,7 @@ public class EmailServiceImpl implements EmailService {
         String from = "info@akademikev.com";
         SimpleMailMessage teacherMessage = new SimpleMailMessage();
         teacherMessage.setFrom(from);
-        teacherMessage.setTo("teacher-applications@example.com");
+        teacherMessage.setTo(teacherApplicationNotifyEmail);
         teacherMessage.setSubject("Eğitimci başvurusu");
         teacherMessage.setText(String.format("""
                 E-mail adresi: %s

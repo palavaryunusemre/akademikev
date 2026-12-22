@@ -99,6 +99,10 @@ bbb:
 app:
   course-request:
     notify-email: ${COURSE_REQUEST_NOTIFY_EMAIL}
+  backup:
+    notify-email: ${BACKUP_NOTIFY_EMAIL}
+  teacher-application:
+    notify-email: ${TEACHER_APPLICATION_NOTIFY_EMAIL}
   oauth2:
     google:
       client-id:
